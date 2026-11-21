@@ -37,7 +37,7 @@
             "followFocusedScreen": false,
             "fontWeight": "semibold",
             "groupedBorderOpacity": 1,
-            "hideUnoccupied": true,
+            "hideUnoccupied": false,
             "iconScale": 0.8,
             "id": "Workspace",
             "labelMode": "none",
@@ -365,7 +365,9 @@
         "obsidian",
         "org.prismlauncher.PrismLauncher",
         "steam",
-        "vesktop"
+        "vesktop",
+        "qalculate-gtk",
+        "org.gnome.Nautilus"
       ],
       "sortByMostUsed": true,
       "terminalCommand": "alacritty -e",
@@ -743,7 +745,7 @@
     "openedPanel": "",
     "lockScreenActive": false,
     "wallpapers": {
-      "eDP-1": "/home/rebb/Dropbox/Wallpapers/blue-kaiju.png"
+      "eDP-1": "/home/rebb/Dropbox/Wallpapers/dominik-mayer-13.jpg"
     },
     "desktopWidgetsEditMode": false,
     "display": {
@@ -764,7 +766,7 @@
       }
     },
     "notificationsState": {
-      "lastSeenTs": 1792306695000
+      "lastSeenTs": 1794549682000
     },
     "changelogState": {
       "lastSeenVersion": "v4.7.7"
