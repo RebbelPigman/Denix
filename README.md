@@ -26,9 +26,11 @@ Every other `.nix` file under `modules/` is itself a flake-parts module. It typi
 | `flake.nixosModules.<name>` | Shared system feature, imported by a host configuration |
 | `flake.homeModules.<name>` | Shared Home Manager feature, imported by a host home module |
 | `flake.homeConfigurations.<name>` | Standalone HM config (optional; used for `home-manager --flake`) |
-| `perSystem.packages.<name>` | Wrapped packages (`myNiri`, `mySway`, `myNoctalia`) |
+| `perSystem.packages.<name>` | Wrapped packages (`myNiri`, `myNoctalia`) and baked sway files (`mySwayConfig`, `myWaybar`) |
 
 `import-tree` loads **git-tracked** files. A new module that is not `git add`ed does not exist as `self.nixosModules.*` / `self.homeModules.*` and evaluation fails with a missing attribute.
+
+Host `default.nix` files call `nixosSystem` with no `specialArgs`. NixOS modules reach `self` / `inputs` by closing over the flake-parts arguments, not as module arguments. Home modules get `inputs` from `myHomeManager`'s `extraSpecialArgs`.
 
 ### Package channels
 
@@ -38,7 +40,7 @@ Every other `.nix` file under `modules/` is itself a flake-parts module. It typi
 | `home-manager` (`master`) | Module API + packages follow `nixpkgs` |
 | `wrapper-modules` | niri + noctalia-shell wrappers |
 | `plasma-manager` | Plasma rice (`homeModules.plasma` / `homeModules.karousel`) |
-| `hermes-agent` | Hermes Agent HM module + package (denix-rebuild overrides to upstream HEAD) |
+| `hermes-agent` | Hermes Agent HM module + package (denix-rebuild overrides to upstream HEAD). Does not follow `nixpkgs`, so the cachix hits match |
 | `grok-bot` | Grok Bot desktop agent (`jordangarrison/grok-bot-flake`) |
 
 ---
@@ -58,22 +60,26 @@ modules/
       game.nix
       home-manager.nix               # flake.nixosModules.myHomeManager
       niri.nix                       # nixosModules.niri + packages.myNiri
-      sway.nix                       # nixosModules.sway + packages.mySway
+      sway.nix                       # nixosModules.sway + packages.mySwayConfig / myWaybar
       noctalia.nix                   # packages.myNoctalia (not a nixosModule)
       noctalia.json                  # settings baked into myNoctalia
       plasma.nix                     # nixosModules.plasma + homeModules.plasma
       karousel.nix                   # nixosModules.karousel (packages only)
       office.nix                     # imports plasma
-      lan-ssh.nix                    # nixosModules.lanSsh (Unison + Aurelius)
+      lan-ssh.nix                    # nixosModules.lanSsh (Unison + Aurelius) + denix-gc
+      hermes-rebuild.nix             # nixosModules.hermesRebuild — denix-rebuild (Unison)
       denix-weekly-switch.nix        # Sunday 20:00 switch (Unison orchestrator)
       windows.nix                    # VirtualBox + Windows 11 Pro VM
     user/                            # flake.homeModules.*
       catfish.nix                    # fish + kitty
       tela.nix                       # GTK/Qt Tela-circle for niri hosts
       hermes.nix                     # Hermes Agent (imports grokbot; limp timers)
+      denix-host/SKILL.md            # Hermes skill, copied into ~/Hermes/skills by hermes
+      hermes-catppuccin/             # Hermes skin + dashboard theme, copied by hermes
       grokbot.nix                    # Grok Bot package
       jupyter.nix                    # JupyterLab + Chromium desktop entry
       karousel.nix                   # Karousel shortcuts / kwinrc
+      lan-ssh-client.nix             # homeModules.lanSshClient + hermesRemoteWebui
   hosts/
     Default/   Aurelius/   Unison/
       default.nix                    # nixosConfigurations.<Host>
@@ -110,7 +116,7 @@ imports = [
   self.nixosModules.myHomeManager   # required if the host has HM users
   self.nixosModules.desk
   self.nixosModules.niri
-  # self.nixosModules.sway         # lean wlroots session; do not pair with niri unless both should show in ly
+  # self.nixosModules.sway         # already imported by core — never import it again
   self.nixosModules.game
   # self.nixosModules.office        # pulls plasma + karousel + LO/TeX/…
 ];
@@ -154,17 +160,21 @@ home-manager.sharedModules = [
 
 So a host that imports `office` or `plasma` gets the rice for every HM user on that host. Niri hosts (Aurelius) must **not** import `plasma`, `karousel`, or `office`. Unison imports `office`.
 
-### 4. Wrappers — not imported as modules
+`sharedModules` only exist under the NixOS Home Manager integration. Standalone `home-manager switch --flake .#rebbUnison` does not get the plasma / karousel rice.
 
-`packages.myNiri`, `packages.mySway`, and `packages.myNoctalia` are `perSystem` outputs. `nixosModules.niri` points `programs.niri.package` at `myNiri`. `nixosModules.sway` points `programs.sway.package` at `mySway`. `myNiri` starts `myNoctalia` at login. Edit:
+### 4. Wrappers and baked config — not imported as modules
+
+`packages.myNiri` and `packages.myNoctalia` are `perSystem` wrappers. `nixosModules.niri` points `programs.niri.package` at `myNiri`. `myNiri` starts `myNoctalia` at login.
+
+Sway is not wrapped. `packages.mySwayConfig` is a baked config file; `nixosModules.sway` passes it with `programs.sway.extraOptions = [ "--config" … ]`. `packages.myWaybar` is the waybar config + style dir that config execs. Edit:
 
 - niri binds / outputs / window rules → `modules/features/system/niri.nix`
-- sway binds / outputs / window rules → `modules/features/system/sway.nix`
+- sway binds / outputs / window rules / waybar / mako → `modules/features/system/sway.nix`
 - noctalia bar / theme JSON → `modules/features/system/noctalia.json`
 
 ### 5. Hardware — `hosts/<Host>/hardware-configuration.nix`
 
-Generated-style filesystem / initrd / CPU bits live here as `nixosModules.<host>Hardware`. The host configuration imports that name. Default's hardware file is a stub (`# Paste Hardware Configuration Here`).
+Generated-style filesystem / initrd / CPU bits live here as `nixosModules.<host>Hardware`. The host configuration imports that name. Default's hardware file is a stub: it only sets `nixpkgs.hostPlatform`.
 
 ---
 
@@ -183,6 +193,7 @@ Baseline that every host should import.
 - BlexMono Nerd Font + Sarasa Gothic, fontconfig defaults
 - CLI/GUI baseline: kitty, vim, git, wget, yazi, lynx, fzf, eza, bat, dust, tldr, atuin, zellij, atop/btop/htop/powertop, fastfetch, brightnessctl, ungoogled-chromium, mpv, imv, swaylock
 - Catppuccin Mocha on packages that take a theme (bat, btop, fzf, yazi, zellij, atuin mauve, vim, mpv, imv, fastfetch, swaylock). Kitty stays in `catfish`.
+- `btop` and `swaylock` are `hiPrio` wrapper scripts that inject the Catppuccin config.
 - Chromium extension force-install is commented out in `core.nix`. Future work. ungoogled-chromium does not install from that policy.
 - MIME defaults: chromium / imv / mpv / vim
 - yazi openers, `TERMINAL=kitty`, `EDITOR=vim`
@@ -197,6 +208,7 @@ DE-agnostic GUI layer. Import on desktop hosts (niri, sway, or plasma).
 - MIME: directories → Nautilus, text → Kate (`mkForce` over core's vim maps), PDF/epub → zathura, torrents → qBittorrent
 - `nautilus`
 - kate, kalk, kolourpaint, qt6ct, qalculate-gtk, adw-gtk3, nwg-look, zathura, rmpc, vlc, qbittorrent, pavucontrol, wl-clipboard, wayland-utils, xdg-utils, ffmpeg, zip/unzip/p7zip/unrar
+- anki, obsidian, dropbox, brave, google-chrome
 
 #### `game` → `nixosModules.game`
 
@@ -216,18 +228,20 @@ waydroid session start
 waydroid show-full-ui
 ```
 
-Play Protect then needs the container's Android ID registered. ARM-only Play games need `libhoudini` / `libndk` via waydroid-script (not packaged here). Waydroid needs Wayland (niri / sway). NVIDIA / some RX 6800 parts fall back to SwiftShader in `/var/lib/waydroid/waydroid_base.prop`. If the host uses nftables + a new kernel, set `virtualisation.waydroid.package = pkgs.waydroid-nftables` on that host — do not put it in this module unless every game host has nftables on.
+Play Protect then needs the container's Android ID registered. ARM-only Play games need `libhoudini` / `libndk` via waydroid-script (not packaged here). Waydroid needs Wayland (niri / sway). NVIDIA / some RX 6800 parts fall back to SwiftShader in `/var/lib/waydroid/waydroid_base.prop`. `nixosModules.waydroid` already sets `virtualisation.waydroid.package = pkgs.waydroid-nftables` (`linuxPackages_latest` often has no `ip_tables`) and `net.ipv4.ip_forward = 1`. It does not turn on `networking.nftables`.
 
 #### `myHomeManager` → `nixosModules.myHomeManager` (`home-manager.nix`)
 
 Turns Home Manager on for the NixOS system.
 
-- `useGlobalPkgs = false` — HM evaluates packages from the home-manager input (`nixpkgs` / unstable)
+- `useGlobalPkgs = true` — HM uses the NixOS `pkgs` (core's `allowUnfree` applies)
 - `useUserPackages = true`
 - `backupFileExtension = "backup"`, `overwriteBackup = true`
 - forwards `inputs` via `extraSpecialArgs`
 
 Does not assign users. The host configuration sets `home-manager.users.<name> = self.homeModules.<thatHome>`.
+
+Standalone `homeConfigurations.*` build their own `import inputs.nixpkgs { allowUnfree = true; }` (john's does not set `allowUnfree`).
 
 #### `niri` → `nixosModules.niri` + `packages.myNiri`
 
@@ -236,38 +250,40 @@ Does not assign users. The host configuration sets `home-manager.users.<name> = 
 
 Wrapper settings (in the same file):
 
-- toolkit env: `QT_SCALE_FACTOR=1`, `GDK_SCALE=1`, `GTK_THEME=adw-gtk3-dark`, `GTK_ICON_THEME=Tela-circle`, qt6ct
+- toolkit env: `QT_SCALE_FACTOR=1`, `GDK_SCALE=1`, `GTK_THEME=adw-gtk3-dark`, `GTK_ICON_THEME=Tela-circle-dark`, qt6ct
 - outputs `eDP-1` / `HDMI-A-1` / `HDMI-A-2` / `DP-1` / `DP-2` / `DP-3` scale `1.0` (unknown connectors are ignored)
-- spawn-at-startup: `myNoctalia`, `dropbox`
+- spawn-at-startup: `myNoctalia`, `dropbox`. xwayland-satellite
 - US kbd with caps↔escape, ralt compose, mac numpad; touchpad tap + natural scroll
 - Catppuccin-ish layout colors, named workspaces `Browser` / `Desk` / `Drawr`
-- window rules (floating kitty, browsers on Browser, Obsidian/chromium on Desk, kitty-drawr / Steam / Vesktop on Drawr)
-- keybinds (kitty, Drawr kitty, fuzzel, noctalia IPC, browsers, yazi/nautilus, F-keys, volume/brightness)
+- window rules (floating kitty, browsers on Browser, Obsidian/chromium on Desk, kitty-drawr / Steam / Vesktop / grok-bot on Drawr)
+- keybinds (kitty, Drawr kitty, fuzzel, noctalia IPC, browsers, yazi/nautilus, F-keys incl. `Mod+F4` grok-bot, volume/brightness)
 
 Do not also put `homeModules.tela` on `home-manager.sharedModules`.
 
-#### `sway` → `nixosModules.sway` + `packages.mySway`
+#### `sway` → `nixosModules.sway` + `packages.mySwayConfig` / `packages.myWaybar`
 
-Lean Wayland session. `core` imports this. Do not import it again from a host. A niri host therefore lists both niri and sway in ly. Does not start Noctalia.
+Lean Wayland session. `core` imports this. Do not import it again from a host. Every host therefore lists sway in ly next to its main session. Does not start Noctalia.
 
-- `programs.sway.enable`, package = wrapped `mySway`, `wrapperFeatures.gtk`
-- extraPackages (replaces the nixpkgs default foot/wmenu/pulseaudio set): slurp, grim, mako, swaybg, swayidle, swaylock, i3status, kanshi
-- toolkit env via `extraSessionCommands` (same QT/GDK/GTK pins as the niri wrapper)
-- `xdg.portal` with wlr + gtk
+- `programs.sway.enable` with the stock package, `extraOptions = [ "--config" mySwayConfig ]`, `wrapperFeatures.gtk`
+- extraPackages (replaces the nixpkgs default foot/wmenu/pulseaudio set): slurp, grim, waybar, mako
 - system `tela-circle-icon-theme`
-- PAM for swaylock
+- branches on `services.desktopManager.plasma6.enable`:
+  - **plasma off** (Aurelius): `extraSessionCommands` pin qt6ct, `adw-gtk3-dark`, `Tela-circle`, scale 1. Portals `wlr` + `gtk`
+  - **plasma on** (Unison): `QT_QPA_PLATFORMTHEME=kde`, `GTK_THEME=Breeze`, breeze cursors 48. Portals kde by default; wlr for ScreenCast / Screenshot / RemoteDesktop / InputCapture; gtk for Notification / Wallpaper / GlobalShortcuts; kwallet for Secret. `gnome-keyring` is forced off and `gcr-ssh-agent` on, `kwallet-pam` units, and `/etc/sway/config.d/plasma.conf` execs a hook (ksecretd, kded6, polkit-kde agent, `pam_kwallet_init`, wallpaper from `~/.wallpaper`)
+- `xdg.portal.config.sway` is `mkForce`
 
-Wrapper (`packages.mySway`) is `wrapper-modules.lib.wrapPackage` plus `--config`. There is no `wrappers.sway` in the locked wrapper-modules rev, so this is the same library niri uses, not `wrappers.niri.wrap`. Baked config:
+Baked config (`packages.mySwayConfig`):
 
 - include `/etc/sway/config.d/*` so NixOS session bits still apply
-- outputs `eDP-1` / `HDMI-A-1` / `HDMI-A-2` / `DP-1` / `DP-2` / `DP-3` scale `1`
+- outputs `eDP-1` / `HDMI-A-1` / `HDMI-A-2` / `DP-1` / `DP-2` / `DP-3` scale `1`, solid `#181825` background
 - US kbd with caps↔escape, ralt compose, mac numpad; touchpad tap + natural scroll
-- Catppuccin-ish colors, named workspaces `Browser` / `Desk` / `Drawr`
-- window assigns + floating kitty/mpv/imv/anki/qalculate
-- keybinds match niri chords (kitty, Drawr kitty, fuzzel, browsers, yazi/nautilus, F-keys, width presets, volume/brightness). Noctalia IPC keys fall back to fuzzel / pavucontrol / swaylock. No Mod+O overview (Sway has none)
-- built-in bar + i3status; exec mako, swaybg, dropbox, swayidle→swaylock
+- Catppuccin-ish colors, named workspaces `Browse` / `Desk` / `Drawr` (Browse and Desk tabbed)
+- window assigns + floating kitty/nautilus/qalculate/anki (60×80 % centred), mpv, imv
+- keybinds: kitty, Drawr kitty, fuzzel (baked ini), browsers, nautilus, obsidian, workspace / move chords on `Mod+Alt` / `Mod+Ctrl+Alt` + h/j/k, volume / brightness via `wpctl` / `brightnessctl`, `Print` → grim + slurp to `~/Pictures`
+- F-keys are not niri's: `F2`, `F5`–`F8` open Hermes on Drawr (`hermes`, Denix chat, `-p programmer`, `-p obsidian`, plain chat), `F1` python, `F3` yazi, `F10`–`F12` htop / atop / btop
+- waybar (`packages.myWaybar`, right side), mako with forced timeouts, a lid-switch inhibitor (sway only), and a session script that starts `dropbox` and `grok-bot` if they are on PATH. No swayidle
 
-Do not import `office` / `plasma` / `karousel` on a sway host. Do not also put `homeModules.tela` on `home-manager.sharedModules`. Hosts that use sway still enable pipewire + `power-profiles-daemon` + `upower` in the host configuration (volume binds use `wpctl`).
+Do not import `office` / `plasma` / `karousel` on a sway-only host. Do not also put `homeModules.tela` on `home-manager.sharedModules`. Hosts that use sway still enable pipewire + `power-profiles-daemon` + `upower` in the host configuration (volume binds use `wpctl`).
 
 #### `noctalia` → `packages.myNoctalia` only
 
@@ -286,6 +302,7 @@ NixOS side:
 Home side (`homeModules.plasma`):
 
 - plasma-manager rice: Scratchy + CatppuccinMochaMauve + Tela-circle-purple-dark + Breeze widgets (kde platform theme, not qtct)
+- `GTK_THEME=Breeze` (session var + dconf) and an activation fix for blank `gtk-theme-name` written by kde-gtk-config
 - BlexMono fonts, four virtual desktops, focus-follows-mouse, shortcuts, kwinrules opacity for konsole/dolphin/okular/anki/kitty/obsidian
 - wallpaper path `~/.wallpaper`
 
@@ -305,17 +322,26 @@ Imports `plasma` (and therefore desk + karousel + plasma rice). Adds LibreOffice
 
 Use this for a Plasma workstation. Do not combine with `niri` on the same host unless you intentionally want both sessions in ly.
 
-#### `lanSsh` → `nixosModules.lanSsh` + `homeModules.lanSshClient` / `hermesRemoteWebui`
+#### `lanSsh` → `nixosModules.lanSsh`
 
-Unison <-> Aurelius SSH over the LAN. No private keys in this repo.
+Unison <-> Aurelius SSH over the LAN. No private keys in this repo. The home half (`homeModules.lanSshClient` / `hermesRemoteWebui`) is in `user/lan-ssh-client.nix`; see below.
 
 - `services.openssh` (key-only)
 - Avahi mDNS so they resolve as `Unison.local` / `Aurelius.local`
 - `rebb` authorized keys: Unison `id_ed25519_lan` (`rebb@lan`) and Aurelius `id_ed25519_lan` (`rebb@lan-aurelius`)
-- Client `Host` stanzas: `homeModules.lanSshClient` on both homes (`IdentityFile ~/.ssh/id_ed25519_lan`, `StrictHostKeyChecking accept-new`). Each host still sets its own `github.com` identity path in that host's `home.nix`
-- Aurelius only: `homeModules.hermesRemoteWebui` — user unit `hermes-webui-tunnel` does `ssh -N -L 9119:127.0.0.1:9119 Unison`; desktop entry **Hermes (Unison)** opens Chromium at `http://127.0.0.1:9119`. Dashboard process stays on Unison
+- `denix-gc`: root only. `nix-collect-garbage --delete-older-than 30d`, then `switch-to-configuration boot` on the current system profile to prune boot entries
 
-Also grants `rebb` NOPASSWD for `/run/current-system/sw/bin/nixos-rebuild` so Unison can switch Aurelius unattended.
+Also grants `rebb` NOPASSWD for `/run/current-system/sw/bin/nixos-rebuild`, `/run/current-system/sw/bin/denix-gc` and `nix-collect-garbage --delete-older-than 30d`, so Unison can switch and GC Aurelius unattended.
+
+#### `hermesRebuild` → `nixosModules.hermesRebuild`
+
+Passwordless rebuild for the Hermes agent (no TTY / askpass). Import on a host that runs `homeModules.hermes` (Unison).
+
+- `denix-rebuild {test|boot|switch}`: root via sudo, only for `SUDO_USER=rebb`. Maps hostname → attr (`default` → `Default`)
+- builds as `rebb` with `--override-input hermes-agent github:NousResearch/hermes-agent`, so each run evaluates Hermes upstream HEAD
+- boot / switch set the system profile, then `switch-to-configuration <action>` runs under `systemd-run`
+- sudo NOPASSWD for `rebb`: `nixos-rebuild`, `denix-rebuild`
+- never pass `--sudo` to `nixos-rebuild`; outer sudo is enough
 
 #### `denixWeeklySwitch` → `nixosModules.denixWeeklySwitch`
 
@@ -325,6 +351,8 @@ Sunday 20:00 (host TZ, SAST) `nixos-rebuild switch`, then `denix-gc`. Import on 
 - switch this host, then delete boot entries and store paths older than 30 days
 - SSH to Aurelius if it answers; switch, then the same 30-day GC. Skip if SSH fails
 - no `nix flake update`
+- plain `nixos-rebuild`: Hermes comes from the locked `hermes-agent`, not upstream HEAD
+- timer is `Persistent = true`: a missed Sunday runs at the next boot
 - `denix-gc` comes from `lanSsh` (Unison and Aurelius)
 
 Hermes cron cannot run this (3-minute interrupt).
@@ -353,19 +381,19 @@ Shared fish + kitty.
 
 - fish aliases: `ff`, `yz`, `vi`/`vim` → nvim
 - `home.packages` includes `neovim` and `visidata`. `~/.visidatarc` is Catppuccin Mocha (256-color theme `catppuccin-mocha`). Activation clones or fast-forwards https://github.com/RebbelPigman/nvim into `~/.config/nvim`. A different checkout is left alone.
-- abbrs: `nixos-test`, `nixos-switch` (`--flake ~/Dropbox/Projects/Denix`), `git-acp`
-- kitty: BlexMono, fish, tall layout, noctalia theme include, split/tab maps
-- Login/SSH shell is not this module — set `users.users.rebb.shell = pkgs.fish` on the host (Unison does)
+- abbrs: `nixos-test`, `nixos-switch` (`sudo -n … nixos-rebuild --flake ~/Dropbox/Projects/Denix`, no `#attr`: hostname must equal the attr), `git-acp`, and Hermes launchers `nixos`, `program`, `obsidian-hermes`, `hermes` (→ `hermes chat`). The Hermes abbrs ship to every host that imports catfish, including hosts without Hermes
+- kitty: BlexMono, fish, tall layout, `themeFile = Catppuccin-Mocha` then the noctalia theme include, split/tab maps
+- Login/SSH shell is not this module — set `users.users.rebb.shell = pkgs.fish` on the host (Unison does; Aurelius keeps bash)
 
-Host homes import this and then overlay host-only fish/kitty bits (Aurelius: python nix-shell alias + Catppuccin-Mocha themeFile).
+Host homes import this and add host-only bits below the import (both hosts: a `github.com` SSH matchBlock).
 
 #### `tela` → `homeModules.tela`
 
 GTK + Qt icon theme for **niri** hosts.
 
-- `gtk.iconTheme` = Tela-circle from `tela-circle-icon-theme`
-- qtct platform theme; seed a writable `qt6ct.conf` (Fusion + custom palette → noctalia's `qt6ct/colors/noctalia.conf` + Tela-circle) so qt6ct can Apply. Do not HM-manage the color file — noctalia's qt template writes it.
-- `GTK_ICON_THEME=Tela-circle`
+- `gtk.theme` = adw-gtk3-dark, `gtk.iconTheme` = Tela-circle-dark from `tela-circle-icon-theme`
+- qtct platform theme, Fusion. Activation copies one baked conf over both `qt6ct.conf` and `qt5ct.conf` **on every activation** (Fusion + custom palette → noctalia's `qt6ct/colors/noctalia.conf` + Tela-circle-dark). The files stay writable, but anything applied in the qt6ct GUI is reset by the next activation. Do not HM-manage the color file — noctalia's qt template writes it.
+- `GTK_ICON_THEME=Tela-circle-dark`, `GTK_THEME=adw-gtk3-dark`, `QT_QPA_PLATFORMTHEME=qt6ct` (mkForce)
 
 Import **once** from the host home module (`aureliusHome`). Unique option — a second attach fails the rebuild.
 
@@ -373,14 +401,16 @@ Import **once** from the host home module (`aureliusHome`). Unique option — a 
 
 Hermes Agent + xAI proxy + Grok Bot.
 
-- `programs.hermes-agent` / `services.hermes-agent` (gateway, `xai-oauth`, default model `grok-4.6`, `gateway.multiplex_profiles`)
+- `programs.hermes-agent` / `services.hermes-agent` (gateway, `xai-oauth`, default model `grok-4.7`, `gateway.multiplex_profiles`)
+- settings also pin: Catppuccin Mocha CLI skin + dashboard theme, `updates.check = false`, plugin `hermes-session-reset-policy` (local, patched — do not `hermes plugins update`), `terminal.cwd = "."`, and `approvals.mode = smart` with a policy that mirrors the rebuild phrase gates
+- `hermesHomeFiles`: `skills/denix-host/SKILL.md` and the two `hermes-catppuccin/*.yaml` files. Activation also copies the skin and theme into every `~/Hermes/profiles/*`
 - API server on `127.0.0.1:8642` (needs `API_SERVER_KEY` in `~/Hermes/secrets.env`)
 - `hermes-proxy` on `:8645`
 - Hermes Web Dashboard unit on `:9119` (`hermes dashboard --no-open`)
 - Chromium desktop entry `Hermes` (fuzzel / Noctalia / Plasma). Official Electron `programs.hermes-agent.desktop` stays off
 - imports `homeModules.grokbot` (do not import grokbot again on that host)
-- limp-mode user oneshots: 19:00 SAST `Scripts/limpMode.sh on`, 07:00 SAST `off`. Both restart Hermes. `Persistent=false` so a missed wall-clock does not catch up at boot
-- `denix-rebuild` passes `--override-input hermes-agent github:NousResearch/hermes-agent` so each system rebuild evaluates upstream HEAD
+- limp-mode user oneshots: 19:00 SAST `~/Dropbox/AgentGarden/Scripts/limpMode.sh on`, 07:00 SAST `off`. The script is outside this repo. Both restart Hermes. `Persistent=false` so a missed wall-clock does not catch up at boot
+- `denix-rebuild` (`nixosModules.hermesRebuild`) passes `--override-input hermes-agent github:NousResearch/hermes-agent` so each rebuild it runs evaluates upstream HEAD. Plain `nixos-rebuild` and the Sunday timer use the lockfile
 - activation creates `~/Hermes` and a placeholder secrets file
 
 The **NixOS** user must set `users.users.<name>.linger = true`. Home Manager cannot enable linger; without it the units die at logout.
@@ -395,7 +425,7 @@ hermes auth add xai-oauth
 
 #### `grokbot` → `homeModules.grokbot`
 
-Grok Bot package from `inputs.grok-bot` (`github:jordangarrison/grok-bot-flake`). No unit of its own. Sway starts `grok-bot` when the bin is on PATH. Niri does not.
+Grok Bot package from `inputs.grok-bot` (`github:jordangarrison/grok-bot-flake`). No unit of its own. Sway starts `grok-bot` when the bin is on PATH. Niri binds it to `Mod+F4` but does not autostart it.
 
 `homeModules.hermes` imports this. `aureliusHome` imports it directly because Aurelius does not import hermes. A host that imports hermes must not also import grokbot.
 
@@ -416,15 +446,23 @@ Import **once** from the host home module. Default/john does not import it.
 
 See system `karousel` above. Plasma-only.
 
+#### `lanSshClient` / `hermesRemoteWebui` → `user/lan-ssh-client.nix`
+
+Home half of `lanSsh`.
+
+- `homeModules.lanSshClient` on both homes: `programs.ssh.enable`, so Home Manager owns `~/.ssh/config`. Host blocks `Aurelius` / `Unison` (+ lowercase, `.local`) with `IdentityFile ~/.ssh/id_ed25519_lan`, `IdentitiesOnly`, `StrictHostKeyChecking accept-new`. Each host still sets its own `github.com` identity path in that host's `home.nix`
+- `~/.ssh/config` is load-bearing: the weekly switch, `git-acp`, the denix-host skill and the tunnel all pass `-F ~/.ssh/config` to skip the system include
+- Aurelius only: `homeModules.hermesRemoteWebui` — user unit `hermes-webui-tunnel` does `ssh -N -L 9119:127.0.0.1:9119 Unison`; desktop entry **Hermes (Unison)** opens Chromium at `http://127.0.0.1:9119`. Dashboard process stays on Unison
+
 ---
 
 ## Current hosts (how they opt in)
 
 | Host | System imports | Home imports | Notes |
-| --- | --- | --- |
-| **Aurelius** | core, aureliusHardware, myHomeManager, desk, niri, game, lanSsh, windows | catfish, tela, jupyter, grokbot | systemd-boot, user `rebb` with linger, pipewire, printing. ly lists niri and sway (sway comes from core). No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. Grok Bot is the package only; niri does not exec it |
-| **Unison** | core, unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter | systemd-boot, Intel, user `rebb` with linger, pipewire, printing. Plasma via `office` (Wayland session only). sway comes from core. ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
-| **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hardware file is empty. See caveat below |
+| --- | --- | --- | --- |
+| **Aurelius** | core, aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, grokbot, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. ly lists niri and sway (sway comes from core). No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. Grok Bot is the package only; niri binds it but does not exec it |
+| **Unison** | core, unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel, `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. GTX 1650 Mobile has no driver config in this tree. Plasma via `office` (Wayland session only). sway comes from core. ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
+| **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hostname `default`. Hardware file is empty. See caveat below |
 
 Aurelius does not import `office` / `plasma` / `karousel`. sway is already in `core`, so ly lists niri and sway. Unison imports `office` and gets sway from `core`. Do not import `sway` again.
 
@@ -443,11 +481,17 @@ nixos-rebuild test --sudo --flake .#Unison
 nixos-rebuild switch --sudo --flake .#Unison
 ```
 
-Standalone Home Manager (same modules the NixOS system already attaches):
+Agents and the NOPASSWD rules use the outer-sudo form instead, never `--sudo`:
+
+```bash
+/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ~/Dropbox/Projects/Denix#Unison
+```
+
+Standalone Home Manager (same modules the NixOS system already attaches, minus `sharedModules`):
 
 ```bash
 home-manager switch --flake .#rebbAurelius    # Aurelius home
-home-manager switch --flake .#rebbUnison      # Unison home
+home-manager switch --flake .#rebbUnison      # Unison home (no plasma / karousel rice)
 ```
 
 Fish abbrs on hosts that import `catfish` assume the flake lives at `~/Dropbox/Projects/Denix`.
@@ -482,18 +526,18 @@ That clones `~/Dropbox/Projects/Denix` (via `nix run nixpkgs#git` if git is miss
 1. Copy `modules/hosts/Default/` to `modules/hosts/<Name>/`.
 2. Rename the flake attrs to match the convention (`nixosConfigurations.<Name>`, `nixosModules.<name>Configuration`, `nixosModules.<name>Hardware`, a uniquely named `homeModules.*`).
 3. Paste a real `hardware-configuration.nix` into the hardware module (keep the `flake.nixosModules.* = { ... }:` wrapper — do not drop a raw `hardware-configuration.nix` from `nixos-generate-config` at the repo root).
-4. In `configuration.nix`, import `core` + hardware + `myHomeManager`, then the feature modules you want (`desk`, `niri` **or** `office`, `game`, …).
-5. In `home.nix`, import `catfish` (and `tela` on niri, `hermes` only if linger is on).
+4. In `configuration.nix`, import `core` + hardware + `myHomeManager`, then the feature modules you want (`desk`, `niri` **or** `office`, `game`, …). Set `networking.hostName` equal to the attr name; the rebuild scripts and fish abbrs rely on it.
+5. In `home.nix`, import `catfish` (and `tela` on niri, `hermes` only if linger is on). Set `home.stateVersion`. If the host joins the LAN, import `lanSshClient` and add a `github.com` matchBlock there, because Home Manager then owns `~/.ssh/config`.
 6. `git add` the new files before evaluating.
 7. `nixos-rebuild switch --sudo --flake .#<Name>`
 
 Suggested stacks:
 
 - Niri laptop/desktop: `core` + `desk` + `niri` + optional `game`. Home: `catfish` + `tela`.
-- Sway laptop/desktop: `core` + `desk` + `sway` + optional `game`. Home: `catfish` + `tela`. Do not also import `niri` unless both sessions should show in ly.
+- Sway laptop/desktop: `core` + `desk` + optional `game` (sway comes from `core`). Home: `catfish` + `tela`. Do not also import `niri` unless both sessions should show in ly.
 - Plasma workstation: `core` + `office` (brings plasma, desk, karousel, rice). Home: `catfish` only — plasma/karousel arrive via `sharedModules`. Do not import `tela` unless you drop Plasma's icon theme.
 
-Do not import both `niri` and `office` unless you want both sessions listed in ly. Same for `sway` + `office` / `sway` + `niri`.
+Do not import both `niri` and `office` unless you want both sessions listed in ly. sway is listed on every host because `core` imports it.
 
 ---
 
@@ -510,9 +554,11 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 
 ## Caveats
 
-- **Default hardware** is a stub. `nixpkgs.hostPlatform` is `x86_64-linux` so the attr evaluates. Filesystems are not set. Generate and wrap a real hardware file before installing that host. Boot is systemd-boot. `stateVersion` is 26.05. The configuration attr is `defaultConfiguration`.
+- **Default hardware** is a stub. `nixpkgs.hostPlatform` is `x86_64-linux`. Filesystems are not set, and `johnModule` sets no `home.stateVersion`. Whether `nixosConfigurations.Default` and `homeConfigurations.john` pass `nix flake check` is unverified; per-host `nixos-rebuild --flake .#<Host>` does not touch them. Generate and wrap a real hardware file before installing that host. Boot is systemd-boot, kernel `linuxPackages_latest`. `stateVersion` is 26.05. Hostname is `default` (attr `Default`). The configuration attr is `defaultConfiguration`.
 - **Plasma vs niri.** Plasma/karousel home modules stay off niri hosts. `tela` stays off `sharedModules` and off Unison — qtct/Fusion fights Plasma's color scheme.
 - **Hermes linger.** Aurelius and Unison set `users.users.rebb.linger = true`. A host that imports `homeModules.hermes` without linger will start units that vanish after logout.
+- **Hermes revision.** `denix-rebuild` builds Hermes from upstream HEAD; plain `nixos-rebuild` and the Sunday timer build the locked rev. A Sunday switch can move Hermes back to the lockfile.
+- **Garbage collection.** There is no `nix.gc`. Both hosts collect only through `denix-gc` on the Sunday run; Aurelius only if Unison reaches it over SSH.
 - **Evaluation sees git.** Untracked feature files are invisible to `self.nixosModules` / `self.homeModules`.
 
 ---
@@ -523,19 +569,26 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | --- | --- |
 | Shared CLI, fonts, ly, nix settings | `features/system/core.nix` |
 | File manager / MIME / extra GUI | `features/system/desk.nix` |
-| Steam / Heroic / Proton-GE / Waydroid | `features/system/game.nix` |
+| Steam / Heroic / Proton-GE | `features/system/game.nix` |
+| Waydroid | `features/system/waydroid.nix` |
 | Niri binds, outputs, window rules | `features/system/niri.nix` |
-| Sway binds, outputs, window rules | `features/system/sway.nix` |
+| Sway binds, outputs, window rules, waybar, mako | `features/system/sway.nix` |
 | Noctalia bar / widgets | `features/system/noctalia.json` |
 | Plasma look, shortcuts, kwin rules | `features/system/plasma.nix` (`homeModules.plasma`) |
 | Karousel gaps / shortcuts | `features/user/karousel.nix` |
 | Office / TeX / Krita | `features/system/office.nix` |
+| SSH server, mDNS, authorized keys, `denix-gc` | `features/system/lan-ssh.nix` |
+| `denix-rebuild` | `features/system/hermes-rebuild.nix` |
+| Sunday switch + GC | `features/system/denix-weekly-switch.nix` |
 | fish + kitty shared | `features/user/catfish.nix` |
 | GTK icons on niri | `features/user/tela.nix` |
 | Hermes / Open WebUI / dashboard launchers | `features/user/hermes.nix` |
+| Hermes skill / skin / dashboard theme | `features/user/denix-host/`, `features/user/hermes-catppuccin/` |
 | Grok Bot package | `features/user/grokbot.nix` |
 | JupyterLab + Chromium launcher | `features/user/jupyter.nix` |
+| SSH client hosts, Aurelius → Unison dashboard tunnel | `features/user/lan-ssh-client.nix` |
 | VirtualBox / Windows 11 Pro | `features/system/windows.nix` |
 | Bootloader, users, hostname, linger | `hosts/<Host>/configuration.nix` |
 | Disks / initrd | `hosts/<Host>/hardware-configuration.nix` |
-| Per-user packages | `hosts/<Host>/home.nix` |
+| Per-user packages, github.com SSH identity | `hosts/<Host>/home.nix` |
+
