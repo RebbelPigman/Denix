@@ -8,26 +8,25 @@
   flake.homeModules.lanSshClient = { lib, ... }: {
     programs.ssh = {
       enable = true;
-      matchBlocks = {
+      # Drop HM's legacy "*" defaults. They restate OpenSSH's own defaults.
+      enableDefaultConfig = false;
+      # Upstream ssh_config(5) directive names.
+      settings = {
         aurelius = {
-          host = "Aurelius aurelius Aurelius.local";
-          hostname = "Aurelius.local";
-          user = "rebb";
-          identityFile = "~/.ssh/id_ed25519_lan";
-          identitiesOnly = true;
-          extraOptions = {
-            StrictHostKeyChecking = "accept-new";
-          };
+          header = "Host Aurelius aurelius Aurelius.local";
+          HostName = "Aurelius.local";
+          User = "rebb";
+          IdentityFile = "~/.ssh/id_ed25519_lan";
+          IdentitiesOnly = true;
+          StrictHostKeyChecking = "accept-new";
         };
         unison = {
-          host = "Unison unison Unison.local";
-          hostname = "Unison.local";
-          user = "rebb";
-          identityFile = "~/.ssh/id_ed25519_lan";
-          identitiesOnly = true;
-          extraOptions = {
-            StrictHostKeyChecking = "accept-new";
-          };
+          header = "Host Unison unison Unison.local";
+          HostName = "Unison.local";
+          User = "rebb";
+          IdentityFile = "~/.ssh/id_ed25519_lan";
+          IdentitiesOnly = true;
+          StrictHostKeyChecking = "accept-new";
         };
       };
     };
@@ -98,3 +97,4 @@
     };
   };
 }
+
