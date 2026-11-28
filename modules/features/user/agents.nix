@@ -5,7 +5,8 @@
   # that already imports hermes, and do not add it to home-manager.sharedModules.
   #
   # Grok Bot comes from the flake input grok-bot (github:jordangarrison/grok-bot-flake).
-  # Claude Code is pkgs.claude-code from nixpkgs (unfree: npm bundle + nodejs).
+  # Claude Code is pkgs.claude-code from nixpkgs (unfree: native binary, fetched
+  # as a compressed claude.zst — not an npm/nodejs bundle).
   # The nixpkgs build disables Claude Code's self-updater. It moves with flake.lock.
   flake.homeModules.agents = { pkgs, inputs, ... }:
   let

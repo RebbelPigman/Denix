@@ -428,7 +428,7 @@ hermes auth add xai-oauth
 Agent packages. No units of their own.
 
 - Grok Bot from `inputs.grok-bot` (`github:jordangarrison/grok-bot-flake`). Sway starts `grok-bot` when the bin is on PATH. Niri binds it to `Mod+F4` but does not autostart it.
-- Claude Code: `pkgs.claude-code` from nixpkgs (unfree npm bundle + nodejs). The nixpkgs build turns off the self-updater; the version moves with `flake.lock`. Sign in with `claude` after the first switch.
+- Claude Code: `pkgs.claude-code` from nixpkgs (unfree native binary, not an npm/nodejs bundle). The nixpkgs build turns off the self-updater; the version moves with `flake.lock`. Sign in with `claude` after the first switch.
 
 `homeModules.hermes` imports this. `aureliusHome` imports it directly because Aurelius does not import hermes. A host that imports hermes must not also import agents.
 
