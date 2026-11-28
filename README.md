@@ -73,10 +73,10 @@ modules/
     user/                            # flake.homeModules.*
       catfish.nix                    # fish + kitty
       tela.nix                       # GTK/Qt Tela-circle for niri hosts
-      hermes.nix                     # Hermes Agent (imports grokbot; limp timers)
+      hermes.nix                     # Hermes Agent (imports agents; limp timers)
       denix-host/SKILL.md            # Hermes skill, copied into ~/Hermes/skills by hermes
       hermes-catppuccin/             # Hermes skin + dashboard theme, copied by hermes
-      grokbot.nix                    # Grok Bot package
+      agents.nix                     # Grok Bot + Claude Code packages
       jupyter.nix                    # JupyterLab + Chromium desktop entry
       karousel.nix                   # Karousel shortcuts / kwinrc
       lan-ssh-client.nix             # homeModules.lanSshClient + hermesRemoteWebui
@@ -399,7 +399,7 @@ Import **once** from the host home module (`aureliusHome`). Unique option — a 
 
 #### `hermes` → `homeModules.hermes`
 
-Hermes Agent + xAI proxy + Grok Bot.
+Hermes Agent + xAI proxy + agents (Grok Bot, Claude Code).
 
 - `programs.hermes-agent` / `services.hermes-agent` (gateway, `xai-oauth`, default model `grok-4.7`, `gateway.multiplex_profiles`)
 - settings also pin: Catppuccin Mocha CLI skin + dashboard theme, `updates.check = false`, plugin `hermes-session-reset-policy` (local, patched — do not `hermes plugins update`), `terminal.cwd = "."`, and `approvals.mode = smart` with a policy that mirrors the rebuild phrase gates
@@ -408,7 +408,7 @@ Hermes Agent + xAI proxy + Grok Bot.
 - `hermes-proxy` on `:8645`
 - Hermes Web Dashboard unit on `:9119` (`hermes dashboard --no-open`)
 - Chromium desktop entry `Hermes` (fuzzel / Noctalia / Plasma). Official Electron `programs.hermes-agent.desktop` stays off
-- imports `homeModules.grokbot` (do not import grokbot again on that host)
+- imports `homeModules.agents` (do not import agents again on that host)
 - limp-mode user oneshots: 19:00 SAST `~/Dropbox/AgentGarden/Scripts/limpMode.sh on`, 07:00 SAST `off`. The script is outside this repo. Both restart Hermes. `Persistent=false` so a missed wall-clock does not catch up at boot
 - `denix-rebuild` (`nixosModules.hermesRebuild`) passes `--override-input hermes-agent github:NousResearch/hermes-agent` so each rebuild it runs evaluates upstream HEAD. Plain `nixos-rebuild` and the Sunday timer use the lockfile
 - activation creates `~/Hermes` and a placeholder secrets file
@@ -423,11 +423,14 @@ After the first switch, as that user:
 hermes auth add xai-oauth
 ```
 
-#### `grokbot` → `homeModules.grokbot`
+#### `agents` → `homeModules.agents`
 
-Grok Bot package from `inputs.grok-bot` (`github:jordangarrison/grok-bot-flake`). No unit of its own. Sway starts `grok-bot` when the bin is on PATH. Niri binds it to `Mod+F4` but does not autostart it.
+Agent packages. No units of their own.
 
-`homeModules.hermes` imports this. `aureliusHome` imports it directly because Aurelius does not import hermes. A host that imports hermes must not also import grokbot.
+- Grok Bot from `inputs.grok-bot` (`github:jordangarrison/grok-bot-flake`). Sway starts `grok-bot` when the bin is on PATH. Niri binds it to `Mod+F4` but does not autostart it.
+- Claude Code: `pkgs.claude-code` from nixpkgs (unfree npm bundle + nodejs). The nixpkgs build turns off the self-updater; the version moves with `flake.lock`. Sign in with `claude` after the first switch.
+
+`homeModules.hermes` imports this. `aureliusHome` imports it directly because Aurelius does not import hermes. A host that imports hermes must not also import agents.
 
 #### `jupyter` → `homeModules.jupyter`
 
@@ -460,7 +463,7 @@ Home half of `lanSsh`.
 
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
-| **Aurelius** | core, aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, grokbot, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. ly lists niri and sway (sway comes from core). No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. Grok Bot is the package only; niri binds it but does not exec it |
+| **Aurelius** | core, aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, agents, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. ly lists niri and sway (sway comes from core). No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
 | **Unison** | core, unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel, `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. GTX 1650 Mobile has no driver config in this tree. Plasma via `office` (Wayland session only). sway comes from core. ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
 | **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hostname `default`. Hardware file is empty. See caveat below |
 
@@ -584,11 +587,12 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | GTK icons on niri | `features/user/tela.nix` |
 | Hermes / Open WebUI / dashboard launchers | `features/user/hermes.nix` |
 | Hermes skill / skin / dashboard theme | `features/user/denix-host/`, `features/user/hermes-catppuccin/` |
-| Grok Bot package | `features/user/grokbot.nix` |
+| Grok Bot / Claude Code packages | `features/user/agents.nix` |
 | JupyterLab + Chromium launcher | `features/user/jupyter.nix` |
 | SSH client hosts, Aurelius → Unison dashboard tunnel | `features/user/lan-ssh-client.nix` |
 | VirtualBox / Windows 11 Pro | `features/system/windows.nix` |
 | Bootloader, users, hostname, linger | `hosts/<Host>/configuration.nix` |
 | Disks / initrd | `hosts/<Host>/hardware-configuration.nix` |
 | Per-user packages, github.com SSH identity | `hosts/<Host>/home.nix` |
+
 

@@ -1,8 +1,8 @@
 { self, inputs, ... }: {
-  # Hermes Agent + SuperGrok OAuth. Grok Bot is homeModules.grokbot, imported here.
+  # Hermes Agent + SuperGrok OAuth. Grok Bot + Claude Code are homeModules.agents, imported here.
   # Import once from a host home module (unisonHome):
   #   imports = [ self.homeModules.catfish self.homeModules.hermes ];
-  # Do not also import grokbot. This module already pulls it in.
+  # Do not also import agents. This module already pulls it in.
   # Do not also add this to home-manager.sharedModules.
   # Limp-mode user timers live here (19:00 on / 07:00 off, Persistent=false).
   #
@@ -89,7 +89,7 @@
   in {
     imports = [
       inputs.hermes-agent.homeManagerModules.default
-      self.homeModules.grokbot
+      self.homeModules.agents
     ];
 
     home.packages = [
@@ -241,3 +241,4 @@
     '';
   };
 }
+

@@ -1,0 +1,21 @@
+{ inputs, ... }: {
+  # Agent packages: Grok Bot desktop agent + Claude Code CLI.
+  # homeModules.hermes imports this. aureliusHome imports it directly
+  # (Aurelius does not import hermes). Do not also import it from a host
+  # that already imports hermes, and do not add it to home-manager.sharedModules.
+  #
+  # Grok Bot comes from the flake input grok-bot (github:jordangarrison/grok-bot-flake).
+  # Claude Code is pkgs.claude-code from nixpkgs (unfree: npm bundle + nodejs).
+  # The nixpkgs build disables Claude Code's self-updater. It moves with flake.lock.
+  flake.homeModules.agents = { pkgs, inputs, ... }:
+  let
+    system = pkgs.stdenv.hostPlatform.system;
+    grokBotPkg = inputs.grok-bot.packages.${system}.default;
+  in {
+    home.packages = [
+      grokBotPkg
+      pkgs.claude-code
+    ];
+  };
+}
+
