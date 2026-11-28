@@ -175,7 +175,7 @@
 		  "Print".screenshot = {};
 		  "Mod+Return".spawn = lib.getExe pkgs.kitty;
 		  "Mod+Shift+Return".spawn-sh = ''niri msg action focus-workspace "Drawr"; exec ${lib.getExe pkgs.kitty} --class kitty-drawr'';
-		  "Mod+D".spawn = lib.getExe pkgs.fuzzel;
+		  "Mod+D".spawn = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myFuzzel;
 		  "Mod+Shift+D".spawn-sh = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myNoctalia} ipc call launcher toggle";
           "Mod+S".spawn-sh = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myNoctalia} ipc call controlCenter toggle";
           "Mod+Alt+L".spawn-sh = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myNoctalia} ipc call lockScreen lock";
