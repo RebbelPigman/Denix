@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test *)",
+      "Bash(/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild boot *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git add *)",
+      "Bash(git commit*)",
+      "Bash(git log*)",
+      "Bash(git ls-files*)"
+    ],
+    "ask": [
+      "Bash(/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild switch *)",
+      "Bash(git push*)",
+      "Bash(.claude/skills/github-delegate/scripts/gitPushVerify.sh*)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git rebase*)",
+      "Bash(nix flake update*)",
+      "Edit(flake.lock)",
+      "Edit(.git/**)"
+    ]
+  }
+}

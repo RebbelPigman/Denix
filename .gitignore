@@ -25,3 +25,8 @@ result-*
 __pycache__/
 *~
 *.swp
+
+# Claude Code: private instance config and symlinked shared skills.
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/skills/
