@@ -25,6 +25,24 @@
 
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
     hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
+
+    # Intel CometLake-H UHD (00:02.0, i915) + NVIDIA TU117M GTX 1650 Mobile/Max-Q
+    # (01:00.0, nouveau at install). PRIME offload keeps the iGPU as the
+    # driving display; the dGPU wakes only via `nvidia-offload <cmd>`.
+    services.xserver.videoDrivers = [ "nvidia" ];
+    hardware.graphics.enable = true;
+    hardware.nvidia = {
+      modesetting.enable = true;
+      open = false; # GTX 1650 (Turing TU117, non-RTX) has no open-kernel-module support
+      package = config.boot.kernelPackages.nvidiaPackages.stable;
+      powerManagement.enable = true;
+      prime = {
+        offload.enable = true;
+        offload.enableOffloadCmd = true;
+        intelBusId = "PCI:0@0:2:0";
+        nvidiaBusId = "PCI:1@0:0:0";
+      };
+    };
   };
 
 }

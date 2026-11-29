@@ -32,7 +32,8 @@
       ];
       wrapperFeatures.gtk = true;
       extraPackages = with pkgs; [
-        slurp grim waybar mako
+        slurp grim waybar
+        (writeShellScriptBin "makoctl" ''exec ${mako}/bin/makoctl "$@"'')
       ];
       extraSessionCommands =
         if plasma then ''
