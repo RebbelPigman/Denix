@@ -123,6 +123,12 @@
       hermesHome = hermesHome;
       gateway.enable = true;
       backend.mode = "none";
+      # Unit PATH is hermes + bash + coreutils + git + extraPackages.
+      # Login PATH is not inherited. Cron scope isolation does
+      # shutil.which("systemd-run"). Missing bin fails the probe and the
+      # warning text blames the user bus. Dispatch stays degraded, so
+      # KillMode=control-group kills the job when the gateway restarts.
+      extraPackages = [ pkgs.systemd ];
       hermesHomeFiles = {
         "skills/denix-host/SKILL.md" = ./denix-host/SKILL.md;
         "skins/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.skin.yaml;

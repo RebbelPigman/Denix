@@ -402,6 +402,7 @@ Import **once** from the host home module (`aureliusHome`). Unique option — a 
 Hermes Agent + xAI proxy + agents (Grok Bot, Claude Code).
 
 - `programs.hermes-agent` / `services.hermes-agent` (gateway, `xai-oauth`, default model `grok-4.7`, `gateway.multiplex_profiles`)
+- `extraPackages = [ pkgs.systemd ]` so the gateway unit PATH has `systemd-run`. Cron workers need it for `systemd-run --user --scope`. Without it dispatch stays degraded and a gateway restart kills the job.
 - settings also pin: Catppuccin Mocha CLI skin + dashboard theme, `updates.check = false`, plugin `hermes-session-reset-policy` (local, patched — do not `hermes plugins update`), `terminal.cwd = "."`, and `approvals.mode = smart` with a policy that mirrors the rebuild phrase gates
 - `hermesHomeFiles`: `skills/denix-host/SKILL.md` and the two `hermes-catppuccin/*.yaml` files. Activation also copies the skin and theme into every `~/Hermes/profiles/*`
 - API server on `127.0.0.1:8642` (needs `API_SERVER_KEY` in `~/Hermes/secrets.env`)
