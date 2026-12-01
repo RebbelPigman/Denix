@@ -47,6 +47,10 @@
       themeFile = "Catppuccin-Mocha";
       extraConfig = ''
         include themes/noctalia.conf
+        # kitty default tab_bar_edge is bottom, shown once a second tab exists.
+        # Catppuccin sets tab_bar_background to crust (#11111b). none follows
+        # the terminal background, so the strip is not a black bar.
+        tab_bar_background none
         map control+shift+v paste_from_clipboard
         map control+shift+c copy_to_clipboard
         map alt+j next_window
