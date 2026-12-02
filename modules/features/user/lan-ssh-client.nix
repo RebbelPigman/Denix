@@ -1,6 +1,6 @@
 { self, inputs, ... }: {
-  # LAN SSH client: Host blocks for Unison <-> Aurelius.
-  # Import from both host homes:
+  # LAN SSH client: Host blocks for Unison <-> Aurelius <-> Acetus.
+  # Import from each host home:
   #   self.homeModules.lanSshClient
   # Private key stays ~/.ssh/id_ed25519_lan (not this repo).
   # Aurelius-only remote dashboard tunnel:
@@ -12,6 +12,14 @@
       enableDefaultConfig = false;
       # Upstream ssh_config(5) directive names.
       settings = {
+        acetus = {
+          header = "Host Acetus acetus Acetus.local";
+          HostName = "Acetus.local";
+          User = "rebb";
+          IdentityFile = "~/.ssh/id_ed25519_lan";
+          IdentitiesOnly = true;
+          StrictHostKeyChecking = "accept-new";
+        };
         aurelius = {
           header = "Host Aurelius aurelius Aurelius.local";
           HostName = "Aurelius.local";

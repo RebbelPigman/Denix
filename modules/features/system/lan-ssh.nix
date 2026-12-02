@@ -1,5 +1,5 @@
 { ... }: {
-  # OpenSSH + mDNS for Unison <-> Aurelius.
+  # OpenSSH + mDNS for Unison <-> Aurelius <-> Acetus.
   # Private keys live in ~/.ssh/id_ed25519_lan on each host (not this repo).
   # Client Host blocks: homeModules.lanSshClient.
   # Import from those hosts:

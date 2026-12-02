@@ -81,7 +81,7 @@ modules/
       karousel.nix                   # Karousel shortcuts / kwinrc
       lan-ssh-client.nix             # homeModules.lanSshClient + hermesRemoteWebui
   hosts/
-    Default/   Aurelius/   Unison/
+    Default/   Aurelius/   Unison/   Acetus/
       default.nix                    # nixosConfigurations.<Host>
       configuration.nix              # nixosModules.*Configuration  ← activate system features here
       hardware-configuration.nix     # nixosModules.*Hardware
@@ -467,6 +467,7 @@ Home half of `lanSsh`.
 | **Aurelius** | core, aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, agents, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. ly lists niri and sway (sway comes from core). No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
 | **Unison** | core, unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel CometLake-H (`kvm-intel`), `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. NVIDIA GTX 1650 Mobile/Max-Q (TU117) via PRIME offload in `unisonHardware` — proprietary driver, iGPU drives the display, `nvidia-offload <cmd>` wakes the dGPU. Plasma via `office` (Wayland session only). sway comes from core. ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
 | **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hostname `default`. Hardware file is empty. See caveat below |
+| **Acetus** | core, acetusHardware, myHomeManager, lanSsh | lanSshClient | core only — sway comes from core, not a second sway import. No desk/game/office. grub on `/dev/sda`. `stateVersion` 25.11. nvidia/nouveau blacklisted in `acetusHardware`. Home attr `acetusHome` / `rebbAcetus` |
 
 Aurelius does not import `office` / `plasma` / `karousel`. sway is already in `core`, so ly lists niri and sway. Unison imports `office` and gets sway from `core`. Do not import `sway` again.
 
