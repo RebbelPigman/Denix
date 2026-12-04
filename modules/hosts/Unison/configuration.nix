@@ -4,7 +4,6 @@
     
 # system module imports
     imports = [
-      self.nixosModules.core # must have
       self.nixosModules.unisonHardware
       self.nixosModules.myHomeManager
       self.nixosModules.office

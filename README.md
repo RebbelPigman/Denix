@@ -111,16 +111,17 @@ Add the feature to `imports` on `nixosModules.<host>Configuration`:
 
 ```nix
 imports = [
-  self.nixosModules.core            # baseline — every host
   self.nixosModules.aureliusHardware # that host's hardware module
   self.nixosModules.myHomeManager   # required if the host has HM users
-  self.nixosModules.desk
+  self.nixosModules.desk            # pulls core (and core's sway) — do not also import core
   self.nixosModules.niri
-  # self.nixosModules.sway         # already imported by core — never import it again
+  # self.nixosModules.sway         # already imported by core via desk — never import it again
   self.nixosModules.game
   # self.nixosModules.office        # pulls plasma + karousel + LO/TeX/…
 ];
 ```
+
+A host that does not import `desk` (Default, Acetus) still imports `self.nixosModules.core` directly as the baseline.
 
 Then wire the user:
 
@@ -184,7 +185,7 @@ Generated-style filesystem / initrd / CPU bits live here as `nixosModules.<host>
 
 #### `core` → `nixosModules.core`
 
-Baseline that every host should import.
+Baseline that every host gets. A host that imports `desk` gets `core` through it; import `core` directly only on a host that does not import `desk` (Default, Acetus).
 
 - ly display manager (no X11), gnome-keyring, sway (imported here; do not import `sway` again on a host)
 - NetworkManager, polkit, `allowUnfree`
@@ -202,7 +203,7 @@ The first rebuild that needs the Hermes cache must pass the same `--option extra
 
 #### `desk` → `nixosModules.desk`
 
-DE-agnostic GUI layer. Import on desktop hosts (niri, sway, or plasma).
+DE-agnostic GUI layer. Import on desktop hosts (niri, sway, or plasma). Imports `core` (and therefore `sway`). A host that imports `desk` must not also import `core` directly.
 
 - gvfs
 - MIME: directories → Nautilus, text → Kate (`mkForce` over core's vim maps), PDF/epub → zathura, torrents → qBittorrent
@@ -293,7 +294,7 @@ Not a NixOS module. Wraps `noctalia-shell` with `modules/features/system/noctali
 
 NixOS side:
 
-- imports `desk` + `karousel`
+- imports `desk` + `karousel`; `desk` pulls `core`
 - Plasma 6, kdeconnect
 - filelight, partitionmanager, ksystemlog, kcharselect, isoimagewriter
 - Tela-circle, Catppuccin KDE mocha/mauve
@@ -318,9 +319,9 @@ Imported automatically by `nixosModules.plasma`. Do not import the home module o
 
 #### `office` → `nixosModules.office`
 
-Imports `plasma` (and therefore desk + karousel + plasma rice). Adds LibreOffice-qt6, hunspell en-GB/en-US, pdfarranger, texstudio, texliveMedium, ghostscript, poppler-utils, krita, gimp, kdenlive.
+Imports `plasma` (and therefore desk + core + sway + karousel + plasma rice). Adds LibreOffice-qt6, hunspell en-GB/en-US, pdfarranger, texstudio, texliveMedium, ghostscript, poppler-utils, krita, gimp, kdenlive.
 
-Use this for a Plasma workstation. Do not combine with `niri` on the same host unless you intentionally want both sessions in ly.
+Use this for a Plasma workstation. Do not combine with `niri` on the same host unless you intentionally want both sessions in ly. Unison's chain is office → plasma → desk → core → sway.
 
 #### `lanSsh` → `nixosModules.lanSsh`
 
@@ -464,12 +465,12 @@ Home half of `lanSsh`.
 
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
-| **Aurelius** | core, aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, agents, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. ly lists niri and sway (sway comes from core). No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
-| **Unison** | core, unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel CometLake-H (`kvm-intel`), `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. NVIDIA GTX 1650 Mobile/Max-Q (TU117) via PRIME offload in `unisonHardware` — proprietary driver, iGPU drives the display, `nvidia-offload <cmd>` wakes the dGPU. Plasma via `office` (Wayland session only). sway comes from core. ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
+| **Aurelius** | aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, agents, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. core comes from desk (desk → core → sway); ly lists niri and sway. No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
+| **Unison** | unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel CometLake-H (`kvm-intel`), `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. NVIDIA GTX 1650 Mobile/Max-Q (TU117) via PRIME offload in `unisonHardware` — proprietary driver, iGPU drives the display, `nvidia-offload <cmd>` wakes the dGPU. Plasma via `office` (Wayland session only). core and sway come from the chain office → plasma → desk → core → sway; ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
 | **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hostname `default`. Hardware file is empty. See caveat below |
 | **Acetus** | core, acetusHardware, myHomeManager, lanSsh | lanSshClient | core only — sway comes from core, not a second sway import. No desk/game/office. grub on `/dev/sda`. `stateVersion` 25.11. nvidia/nouveau blacklisted in `acetusHardware`. Home attr `acetusHome` / `rebbAcetus` |
 
-Aurelius does not import `office` / `plasma` / `karousel`. sway is already in `core`, so ly lists niri and sway. Unison imports `office` and gets sway from `core`. Do not import `sway` again.
+Aurelius does not import `office` / `plasma` / `karousel`, and no longer imports `core` directly — `desk` pulls it in, and core's sway comes along. Unison imports `office`, which chains through `plasma` → `desk` → `core` → `sway`; do not import `core` or `sway` again on either host.
 
 ---
 

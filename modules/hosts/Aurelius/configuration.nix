@@ -4,7 +4,6 @@
     
 # system module imports
     imports = [
-      self.nixosModules.core # must have
       self.nixosModules.aureliusHardware
       self.nixosModules.myHomeManager
       self.nixosModules.desk

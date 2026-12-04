@@ -59,6 +59,18 @@
         <circle cx="32" cy="48" r="5" fill="#C9A227"/>
       </svg>
     '';
+    # Managed scope: hermes_cli.managed_scope deep-merges this over every
+    # profile's config.yaml, per leaf, even when the profile key is absent.
+    # Profile files must not carry their own agent.reasoning_overrides or
+    # a model swap stops following this pin.
+    managedScope = pkgs.writeTextDir "config.yaml" ''
+      agent:
+        reasoning_overrides:
+          grok-4.3: low
+          grok-4.5: high
+          grok-4.6: low
+          grok-4.7: medium
+    '';
     limp = "/home/rebb/Dropbox/AgentGarden/Scripts/limpMode.sh";
     mkLimpWrapper = action:
       pkgs.writeShellApplication {
@@ -97,6 +109,7 @@
     ];
 
     home.sessionVariables.HERMES_HOME = hermesHome;
+    home.sessionVariables.HERMES_MANAGED_DIR = "${managedScope}";
 
     programs.hermes-agent = {
       enable = true;
@@ -167,6 +180,10 @@
         API_SERVER_ENABLED = "true";
         API_SERVER_HOST = "127.0.0.1";
         API_SERVER_PORT = toString apiPort;
+        # hermes_cli.managed_scope.get_managed_dir(): read every call, no
+        # caching at import, so one env var covers every multiplexed profile
+        # this gateway process serves.
+        HERMES_MANAGED_DIR = "${managedScope}";
       };
       environmentFiles = [ secretsEnv ];
     };

@@ -1,5 +1,9 @@
 { self, inputs, ... }: {
   flake.nixosModules.desk = { pkgs, lib, ... }: {
+    imports = [
+      self.nixosModules.core
+    ];
+
     services.gvfs.enable = true;
 
     # Nautilus / xdg-open handlers. mkForce wins over core's vim maps.
