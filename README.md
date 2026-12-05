@@ -383,7 +383,7 @@ Shared fish + kitty.
 - fish aliases: `ff`, `yz`, `vi`/`vim` → nvim
 - `home.packages` includes `neovim` and `visidata`. `~/.visidatarc` is Catppuccin Mocha (256-color theme `catppuccin-mocha`). Activation clones or fast-forwards https://github.com/RebbelPigman/nvim into `~/.config/nvim`. A different checkout is left alone.
 - abbrs: `nixos-test`, `nixos-switch` (`sudo -n … nixos-rebuild --flake ~/Dropbox/Projects/Denix`, no `#attr`: hostname must equal the attr), `git-acp`, and Hermes launchers `nixos`, `program`, `obsidian-hermes`, `hermes` (→ `hermes chat`). The Hermes abbrs ship to every host that imports catfish, including hosts without Hermes
-- kitty: BlexMono, fish, tall layout, `themeFile = Catppuccin-Mocha` then the noctalia theme include, split/tab maps
+- kitty: `core` ships `/etc/xdg/kitty/kitty.conf` (Catppuccin-Mocha include, then `tab_bar_background none`, no shell fish); catfish's `~/.config/kitty/kitty.conf` (`themeFile = Catppuccin-Mocha`, tall layout, split/tab maps) overrides it, including shell fish
 - Login/SSH shell is not this module — set `users.users.rebb.shell = pkgs.fish` on the host (Unison does; Aurelius keeps bash)
 
 Host homes import this and add host-only bits below the import (both hosts: a `github.com` SSH matchBlock).
