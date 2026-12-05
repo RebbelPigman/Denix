@@ -26,10 +26,7 @@
   in {
     programs.sway = {
       enable = true;
-      extraOptions = [
-        "--config"
-        "${self.packages.${pkgs.stdenv.hostPlatform.system}.mySwayConfig}"
-      ];
+      package = self.packages.${pkgs.stdenv.hostPlatform.system}.mySway;
       wrapperFeatures.gtk = true;
       extraPackages = with pkgs; [
         slurp grim waybar
@@ -62,6 +59,12 @@
           export NIXOS_OZONE_WL=1
         '';
     };
+
+    # programs.sway reads this path by default when sway gets no -c flag.
+    # mySway is a wrap, not the override-chained swayPackage the module builds
+    # internally, so force the path straight at our baked config.
+    environment.etc."sway/config".source = lib.mkForce
+      "${self.packages.${pkgs.stdenv.hostPlatform.system}.mySwayConfig}";
 
     # kde portal Screenshot/ScreenCast/GlobalShortcuts need kwin. Pin those away.
     xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-wlr ];
@@ -482,5 +485,15 @@
   in {
     packages.mySwayConfig = swayConfig;
     packages.myWaybar = waybarDir;
+    # Bakes the config path into the binary itself, same role as
+    # niri.nix's myNiri wrap. No wrappers.sway exists upstream, so this
+    # goes through the generic wrapPackage primitive instead of a
+    # premade per-program wrapper.
+    packages.mySway = inputs.wrapper-modules.lib.wrapPackage {
+      inherit pkgs;
+      package = pkgs.sway;
+      flags."--config" = swayConfig;
+      passthru.providedSessions = [ "sway" ];
+    };
   };
 }
