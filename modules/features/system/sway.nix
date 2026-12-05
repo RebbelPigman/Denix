@@ -395,7 +395,7 @@
       workspace $wsJ
       workspace_layout tabbed
       workspace $wsK
-      workspace_layout default
+      workspace_layout tabbed
       workspace $wsH
       assign [app_id="^brave-browser$"] $wsH
       assign [app_id="^google-chrome$"] $wsH
