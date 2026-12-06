@@ -137,7 +137,6 @@
 		    matches = [ 
 			  { app-id = "^brave-browser$"; }
 			  { app-id = "^google-chrome$"; }
-			  { app-id = "^org\.qutebrowser\.qutebrowser$"; }
 			];
             default-column-width.proportion = 0.85;
 			open-on-workspace = "Browser";
@@ -146,6 +145,7 @@
 		    matches = [ 
 			  { app-id = "^md.obsidian.Obsidian$"; }
 			  { app-id = "^md.Obsidian$"; }
+			  { app-id = "^org\.qutebrowser\.qutebrowser$"; }
 			  { app-id = "^qute-"; } 
 			];
 			open-maximized-to-edges = true;

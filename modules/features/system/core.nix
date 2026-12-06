@@ -59,6 +59,14 @@
       c.fonts.default_family = 'BlexMono Nerd Font Mono'
       c.downloads.location.directory = '~/Downloads'
 
+      # --- Tabs: vertical, left side, icons only (no title text)
+      c.tabs.position = 'left'
+      c.tabs.width = 44
+      c.tabs.title.format = ""
+      c.tabs.title.format_pinned = ""
+      c.tabs.favicons.show = 'always'
+      c.tabs.padding = {'top': 4, 'bottom': 4, 'left': 4, 'right': 4}
+
       # --- UI theme: Catppuccin Mocha
       # base #1e1e2e, mantle #181825, crust #11111b, surface0 #313244,
       # surface1 #45475a, overlay0 #6c7086, text #cdd6f4, subtext0 #a6adc8,
