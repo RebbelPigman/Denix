@@ -1,5 +1,5 @@
 { self, inputs, ... }: {
-  # JupyterLab + common kernel packages, launched in Chromium.
+  # JupyterLab + common kernel packages, launched in a qute-app instance.
   # Import once from a host home module (aureliusHome / unisonHome):
   #   imports = [ self.homeModules.jupyter ];
   # Do not also add this to home-manager.sharedModules.
@@ -7,9 +7,9 @@
   # Desktop file lands in ~/.local/share/applications so fuzzel, the
   # Noctalia launcher, and Plasma's app menu all see "JupyterLab".
   # The Exec line calls a wrapper (no %s field codes) that starts Lab
-  # bound to 127.0.0.1 and opens ungoogled-chromium --app=<token-url>.
+  # bound to 127.0.0.1 and opens it in a qute-app instance.
   #
-  # Lab UI is web CSS. Qt/GTK only paint the Chromium frame.
+  # Lab UI is web CSS. Qt/GTK only paint the qutebrowser frame.
   # catppuccin-jupyterlab is not in nixpkgs; the wheel is fetched directly.
   # Default flavor matches Plasma: Mocha, brand mauve.
   # ~/.jupyter/lab/user-settings still wins over overrides.json.
@@ -96,10 +96,10 @@
       '';
     };
 
-    chromium = lib.getExe pkgs.ungoogled-chromium;
+    quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
     jupyterLabDesktop = pkgs.writeShellApplication {
       name = "jupyter-lab-desktop";
-      runtimeInputs = [ jupyterWrapped pkgs.ungoogled-chromium ];
+      runtimeInputs = [ jupyterWrapped ];
       text = ''
         mkdir -p "$HOME/Dropbox/Projects"
         cd "$HOME/Dropbox/Projects"
@@ -107,7 +107,7 @@
           --notebook-dir="$HOME/Dropbox/Projects" \
           --ServerApp.ip=127.0.0.1 \
           --ServerApp.open_browser=True \
-          --ServerApp.browser="${chromium} --new-window --app=%s"
+          --ServerApp.browser="${quteApp} jupyter %s -s input.mode_override passthrough"
       '';
     };
     # Local SVG so the desktop file does not depend on jupyterlab internals.
@@ -134,7 +134,7 @@
       xdg.desktopEntries.jupyter-lab = {
         name = "JupyterLab";
         genericName = "Notebook";
-        comment = "JupyterLab in Chromium";
+        comment = "JupyterLab in qutebrowser";
         exec = lib.getExe jupyterLabDesktop;
         icon = "jupyterlab";
         terminal = false;

@@ -31,6 +31,16 @@
       url = "github:jordangarrison/grok-bot-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Page-theme source for qutebrowser Greasemonkey userstyles.
+    catppuccin-mocha-userstyles = {
+      url = "github:RebbelPigman/catppuccin-mocha-userstyles";
+      flake = false;
+    };
+    catppuccin-userstyles = {
+      url = "github:catppuccin/userstyles";
+      flake = false;
+    };
   };
 
   outputs = inputs: inputs.flake-parts.lib.mkFlake {inherit inputs;} (inputs.import-tree ./modules);

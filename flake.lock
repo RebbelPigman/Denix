@@ -1,5 +1,37 @@
 {
   "nodes": {
+    "catppuccin-mocha-userstyles": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796458629,
+        "narHash": "sha256-nfQBiIcBtIYdf7YSrQ7WjQj6q02ps1YGW9QziO0Kmwg=",
+        "owner": "RebbelPigman",
+        "repo": "catppuccin-mocha-userstyles",
+        "rev": "a228d698d42e73821e790a2861f04904486f4739",
+        "type": "github"
+      },
+      "original": {
+        "owner": "RebbelPigman",
+        "repo": "catppuccin-mocha-userstyles",
+        "type": "github"
+      }
+    },
+    "catppuccin-userstyles": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796479412,
+        "narHash": "sha256-Xi1ubtBnvYSQAfWidyGRYeBodki1sAJynnYQsKHw2sw=",
+        "owner": "catppuccin",
+        "repo": "userstyles",
+        "rev": "27d68f7c2acc12a0a1b15f2d5a959dd6628f5d04",
+        "type": "github"
+      },
+      "original": {
+        "owner": "catppuccin",
+        "repo": "userstyles",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": "nixpkgs-lib"
@@ -260,6 +292,8 @@
     },
     "root": {
       "inputs": {
+        "catppuccin-mocha-userstyles": "catppuccin-mocha-userstyles",
+        "catppuccin-userstyles": "catppuccin-userstyles",
         "flake-parts": "flake-parts",
         "grok-bot": "grok-bot",
         "hermes-agent": "hermes-agent",

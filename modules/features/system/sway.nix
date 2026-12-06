@@ -402,17 +402,19 @@
       workspace $wsH
       assign [app_id="^brave-browser$"] $wsH
       assign [app_id="^google-chrome$"] $wsH
+      assign [app_id="^org.qutebrowser.qutebrowser$"] $wsH
       assign [app_id="^md.obsidian.Obsidian$"] $wsJ
       assign [app_id="^md.Obsidian$"] $wsJ
-      assign [app_id="^chromium-browser$"] $wsJ
+      assign [app_id="^qute-"] $wsJ
       assign [app_id="^kitty-drawr$"] $wsK
       assign [app_id="^steam$"] $wsK
       assign [app_id="^vesktop$"] $wsK
       for_window [app_id="^brave-browser$"] focus
       for_window [app_id="^google-chrome$"] focus
+      for_window [app_id="^org.qutebrowser.qutebrowser$"] focus
       for_window [app_id="^md.obsidian.Obsidian$"] focus
       for_window [app_id="^md.Obsidian$"] focus
-      for_window [app_id="^chromium-browser$"] focus
+      for_window [app_id="^qute-"] focus
       for_window [app_id="^kitty-drawr$"] floating disable, focus
       for_window [app_id="^kitty$"] floating enable, resize set width 60 ppt height 80 ppt, move position center
       for_window [app_id="^org.gnome.Nautilus$"] floating enable, resize set width 60 ppt height 80 ppt, move position center
@@ -425,7 +427,7 @@
       bindsym $mod+Alt+Return exec qalculate-gtk
       bindsym $mod+d exec $menu
       bindsym $mod+b exec brave
-      bindsym $mod+Alt+b exec chromium
+      bindsym $mod+Alt+b exec qutebrowser
       bindsym $mod+Ctrl+b exec google-chrome
       bindsym $mod+e exec nautilus
       bindsym $mod+i exec obsidian

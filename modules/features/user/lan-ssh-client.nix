@@ -45,7 +45,7 @@
   flake.homeModules.hermesRemoteWebui = { pkgs, lib, config, ... }:
   let
     dashPort = 9119;
-    chromium = lib.getExe pkgs.ungoogled-chromium;
+    quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
     waitForPort = port: ''
       i=0
       while [ "$i" -lt 50 ]; do
@@ -58,11 +58,11 @@
     '';
     hermesRemoteDesktop = pkgs.writeShellApplication {
       name = "hermes-remote-dashboard";
-      runtimeInputs = [ pkgs.ungoogled-chromium pkgs.systemd pkgs.coreutils ];
+      runtimeInputs = [ pkgs.systemd pkgs.coreutils ];
       text = ''
         systemctl --user start hermes-webui-tunnel.service || true
         ${waitForPort dashPort}
-        exec ${chromium} --new-window --app=http://127.0.0.1:${toString dashPort}
+        exec ${quteApp} hermes-remote http://127.0.0.1:${toString dashPort}
       '';
     };
     hermesIcon = pkgs.writeText "hermes-remote.svg" ''

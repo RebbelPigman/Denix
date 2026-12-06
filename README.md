@@ -42,6 +42,8 @@ Host `default.nix` files call `nixosSystem` with no `specialArgs`. NixOS modules
 | `plasma-manager` | Plasma rice (`homeModules.plasma` / `homeModules.karousel`) |
 | `hermes-agent` | Hermes Agent HM module + package (denix-rebuild overrides to upstream HEAD). Does not follow `nixpkgs`, so the cachix hits match |
 | `grok-bot` | Grok Bot desktop agent (`jordangarrison/grok-bot-flake`) |
+| `catppuccin-mocha-userstyles` | Rebb's Stylus UserCSS source for qutebrowser Greasemonkey page themes (`flake = false`) |
+| `catppuccin-userstyles` | `catppuccin/userstyles` — pinned LESS lib those UserCSS files import (`flake = false`) |
 
 ---
 
@@ -53,7 +55,8 @@ modules/
   parts.nix                          # flake-parts systems + HM flake module
   features/
     system/                          # flake.nixosModules.*  (+ perSystem wrappers)
-      core.nix
+      core.nix                       # also packages.myQutebrowser / quteApp / myQuteUserscripts
+      qutebrowser-userstyles.py      # Stylus UserCSS -> qutebrowser Greasemonkey converter (not a module)
       tiny.nix                       # nixosModules.tiny — old X+i3 core, not imported
       waydroid.nix                   # nixosModules.waydroid — Aurelius only
       desk.nix
@@ -77,7 +80,7 @@ modules/
       denix-host/SKILL.md            # Hermes skill, copied into ~/Hermes/skills by hermes
       hermes-catppuccin/             # Hermes skin + dashboard theme, copied by hermes
       agents.nix                     # Grok Bot + Claude Code packages
-      jupyter.nix                    # JupyterLab + Chromium desktop entry
+      jupyter.nix                    # JupyterLab + qute-app desktop entry
       karousel.nix                   # Karousel shortcuts / kwinrc
       lan-ssh-client.nix             # homeModules.lanSshClient + hermesRemoteWebui
   hosts/
@@ -192,11 +195,12 @@ Baseline that every host gets. A host that imports `desk` gets `core` through it
 - flakes + nix-command
 - Hermes Agent cachix substituter (`https://hermes-agent.cachix.org`)
 - BlexMono Nerd Font + Sarasa Gothic, fontconfig defaults
-- CLI/GUI baseline: kitty, vim, git, wget, yazi, lynx, fzf, eza, bat, dust, tldr, atuin, zellij, atop/btop/htop/powertop, fastfetch, brightnessctl, ungoogled-chromium, mpv, imv, swaylock
+- CLI/GUI baseline: kitty, vim, git, wget, yazi, lynx, fzf, eza, bat, dust, tldr, atuin, zellij, atop/btop/htop/powertop, fastfetch, brightnessctl, qutebrowser, mpv, imv, swaylock
 - Catppuccin Mocha on packages that take a theme (bat, btop, fzf, yazi, zellij, atuin mauve, vim, mpv, imv, fastfetch, swaylock). Kitty stays in `catfish`.
 - `btop` and `swaylock` are `hiPrio` wrapper scripts that inject the Catppuccin config.
-- Chromium extension force-install is commented out in `core.nix`. Future work. ungoogled-chromium does not install from that policy.
-- MIME defaults: chromium / imv / mpv / vim
+- qutebrowser is wrapped (`packages.myQutebrowser`) with `--config-py` baking in Catppuccin Mocha UI colors and a Vimium-whitelist keymap (`packages.myQutebrowserConfig`). `packages.quteApp` is the web-app runner (`qute-app <name> <url>`): per-app `--basedir`, its own `--desktop-file-name qute-<name>` app_id, chromeless tabs/statusbar. Page-theme Greasemonkey scripts come from `packages.myQuteUserscripts` (see `qutebrowser-userstyles.py` below) via a `systemd.user.tmpfiles.rules` link into `~/.local/share/qutebrowser/greasemonkey/catppuccin`.
+- `qutebrowser-userstyles.py` converts `catppuccin-mocha-userstyles` (Rebb's Stylus UserCSS repo) into qutebrowser Greasemonkey userscripts: resolves the pinned `catppuccin-userstyles` LESS lib, compiles with `lessc`, splits each `@-moz-document` block into its own runtime-matched `<style>` injection. `discord-catppuccin-mocha.user.css` and `stylus-catppuccin-mocha.user.css` are skipped (remote non-lib import / Stylus UI only).
+- MIME defaults: qutebrowser / imv / mpv / vim
 - yazi openers, `TERMINAL=kitty`, `EDITOR=vim`
 
 The first rebuild that needs the Hermes cache must pass the same `--option extra-substituters` / `--option extra-trusted-public-keys` flags. `nix.settings` only apply after a successful switch.
@@ -209,7 +213,7 @@ DE-agnostic GUI layer. Import on desktop hosts (niri, sway, or plasma). Imports 
 - MIME: directories → Nautilus, text → Kate (`mkForce` over core's vim maps), PDF/epub → zathura, torrents → qBittorrent
 - `nautilus`
 - kate, kalk, kolourpaint, qt6ct, qalculate-gtk, adw-gtk3, nwg-look, zathura, rmpc, vlc, qbittorrent, pavucontrol, wl-clipboard, wayland-utils, xdg-utils, ffmpeg, zip/unzip/p7zip/unrar
-- anki, obsidian, dropbox, brave, google-chrome
+- anki, obsidian, dropbox, brave, google-chrome (qutebrowser comes from `core`, not `desk`)
 
 #### `game` → `nixosModules.game`
 
@@ -256,8 +260,8 @@ Wrapper settings (in the same file):
 - spawn-at-startup: `myNoctalia`, `dropbox`. xwayland-satellite
 - US kbd with caps↔escape, ralt compose, mac numpad; touchpad tap + natural scroll
 - Catppuccin-ish layout colors, named workspaces `Browser` / `Desk` / `Drawr`
-- window rules (floating kitty, browsers on Browser, Obsidian/chromium on Desk, kitty-drawr / Steam / Vesktop / grok-bot on Drawr)
-- keybinds (kitty, Drawr kitty, fuzzel, noctalia IPC, browsers, yazi/nautilus, F-keys incl. `Mod+F4` grok-bot, volume/brightness)
+- window rules (floating kitty, browsers + qutebrowser on Browser, Obsidian/qute-app instances on Desk, kitty-drawr / Steam / Vesktop / grok-bot on Drawr)
+- keybinds (kitty, Drawr kitty, fuzzel, noctalia IPC, browsers incl. `Mod+F5` qutebrowser, yazi/nautilus, F-keys incl. `Mod+F4` grok-bot, volume/brightness)
 
 Do not also put `homeModules.tela` on `home-manager.sharedModules`.
 
@@ -279,8 +283,8 @@ Baked config (`packages.mySwayConfig`):
 - outputs `eDP-1` / `HDMI-A-1` / `HDMI-A-2` / `DP-1` / `DP-2` / `DP-3` scale `1`, solid `#181825` background
 - US kbd with caps↔escape, ralt compose, mac numpad; touchpad tap + natural scroll
 - Catppuccin-ish colors, named workspaces `Browse` / `Desk` / `Drawr` (Browse and Desk tabbed)
-- window assigns + floating kitty/nautilus/qalculate/anki (60×80 % centred), mpv, imv
-- keybinds: kitty, Drawr kitty, fuzzel (baked ini), browsers, nautilus, obsidian, workspace / move chords on `Mod+Alt` / `Mod+Ctrl+Alt` + h/j/k, volume / brightness via `wpctl` / `brightnessctl`, `Print` → grim + slurp to `~/Pictures`
+- window assigns + floating kitty/nautilus/qalculate/anki (60×80 % centred), mpv, imv. qutebrowser assigns to Browse; qute-app instances (`^qute-`) assign to Desk
+- keybinds: kitty, Drawr kitty, fuzzel (baked ini), browsers incl. `$mod+Alt+b` qutebrowser, nautilus, obsidian, workspace / move chords on `Mod+Alt` / `Mod+Ctrl+Alt` + h/j/k, volume / brightness via `wpctl` / `brightnessctl`, `Print` → grim + slurp to `~/Pictures`
 - F-keys are not niri's: `F2`, `F5`–`F8` open Hermes on Drawr (`hermes`, Denix chat, `-p programmer`, `-p obsidian`, plain chat), `F1` python, `F3` yazi, `F10`–`F12` htop / atop / btop
 - waybar (`packages.myWaybar`, right side), mako with forced timeouts, a lid-switch inhibitor (sway only), and a session script that starts `dropbox` and `grok-bot` if they are on PATH. No swayidle
 
@@ -409,7 +413,7 @@ Hermes Agent + xAI proxy + agents (Grok Bot, Claude Code).
 - API server on `127.0.0.1:8642` (needs `API_SERVER_KEY` in `~/Hermes/secrets.env`)
 - `hermes-proxy` on `:8645`
 - Hermes Web Dashboard unit on `:9119` (`hermes dashboard --no-open`)
-- Chromium desktop entry `Hermes` (fuzzel / Noctalia / Plasma). Official Electron `programs.hermes-agent.desktop` stays off
+- `qute-app` desktop entry `Hermes` (fuzzel / Noctalia / Plasma). Official Electron `programs.hermes-agent.desktop` stays off
 - imports `homeModules.agents` (do not import agents again on that host)
 - limp-mode user oneshots: 19:00 SAST `~/Dropbox/AgentGarden/Scripts/limpMode.sh on`, 07:00 SAST `off`. The script is outside this repo. Both restart Hermes. `Persistent=false` so a missed wall-clock does not catch up at boot
 - `denix-rebuild` (`nixosModules.hermesRebuild`) passes `--override-input hermes-agent github:NousResearch/hermes-agent` so each rebuild it runs evaluates upstream HEAD. Plain `nixos-rebuild` and the Sunday timer use the lockfile
@@ -440,8 +444,8 @@ JupyterLab in one `python3.withPackages` env (Lab + kernel packages together) pl
 
 - packages: jupyterlab, ipykernel, ipywidgets, ipympl, numpy, pandas, polars, pyarrow, matplotlib, seaborn, plotly, scipy, statsmodels, sympy, scikit-learn, tqdm, rich, openpyxl, requests, jupyterlab-vim, catppuccin-jupyterlab 0.2.5 (wheel; not in nixpkgs)
 - `jupyterlab-vim` is vi inside the cell (normal / insert / visual). Not notebook command mode. Esc from insert enters normal. Esc from normal leaves the cell. A saved setting under `~/.jupyter/lab/user-settings` still wins
-- Lab UI is CSS. Qt/GTK only theme the Chromium frame. Default theme is Catppuccin Mocha, brand mauve (same flavor as Plasma). `JUPYTERLAB_DIR` carries `settings/overrides.json`. Notebook rendering layout defaults to `side-by-side` (Shift+R). A theme or layout already saved under `~/.jupyter/lab/user-settings` still wins
-- wrapper `jupyter-lab-desktop` starts Lab on `127.0.0.1` with notebook dir `~/Dropbox/Projects` and opens `ungoogled-chromium --app=<token-url>`
+- Lab UI is CSS. Qt/GTK only theme the qutebrowser frame. Default theme is Catppuccin Mocha, brand mauve (same flavor as Plasma). `JUPYTERLAB_DIR` carries `settings/overrides.json`. Notebook rendering layout defaults to `side-by-side` (Shift+R). A theme or layout already saved under `~/.jupyter/lab/user-settings` still wins
+- wrapper `jupyter-lab-desktop` starts Lab on `127.0.0.1` with notebook dir `~/Dropbox/Projects` and opens it via `qute-app jupyter <token-url>` (own `--basedir`, passthrough input mode)
 - `xdg.desktopEntries.jupyter-lab` → `~/.local/share/applications/jupyter-lab.desktop` (fuzzel, Noctalia, Plasma)
 - icon `jupyterlab.svg` under `xdg.dataFile` icons
 
@@ -457,7 +461,7 @@ Home half of `lanSsh`.
 
 - `homeModules.lanSshClient` on both homes: `programs.ssh.enable`, so Home Manager owns `~/.ssh/config`. Host blocks `Aurelius` / `Unison` (+ lowercase, `.local`) with `IdentityFile ~/.ssh/id_ed25519_lan`, `IdentitiesOnly`, `StrictHostKeyChecking accept-new`. Each host still sets its own `github.com` identity path in that host's `home.nix`
 - `~/.ssh/config` is load-bearing: the weekly switch, `git-acp`, the denix-host skill and the tunnel all pass `-F ~/.ssh/config` to skip the system include
-- Aurelius only: `homeModules.hermesRemoteWebui` — user unit `hermes-webui-tunnel` does `ssh -N -L 9119:127.0.0.1:9119 Unison`; desktop entry **Hermes (Unison)** opens Chromium at `http://127.0.0.1:9119`. Dashboard process stays on Unison
+- Aurelius only: `homeModules.hermesRemoteWebui` — user unit `hermes-webui-tunnel` does `ssh -N -L 9119:127.0.0.1:9119 Unison`; desktop entry **Hermes (Unison)** opens a `qute-app hermes-remote` instance at `http://127.0.0.1:9119`. Dashboard process stays on Unison
 
 ---
 
@@ -591,7 +595,8 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | Hermes / Open WebUI / dashboard launchers | `features/user/hermes.nix` |
 | Hermes skill / skin / dashboard theme | `features/user/denix-host/`, `features/user/hermes-catppuccin/` |
 | Grok Bot / Claude Code packages | `features/user/agents.nix` |
-| JupyterLab + Chromium launcher | `features/user/jupyter.nix` |
+| JupyterLab + qute-app launcher | `features/user/jupyter.nix` |
+| qutebrowser, qute-app, Greasemonkey page themes | `features/system/core.nix`, `features/system/qutebrowser-userstyles.py` |
 | SSH client hosts, Aurelius → Unison dashboard tunnel | `features/user/lan-ssh-client.nix` |
 | VirtualBox / Windows 11 Pro | `features/system/windows.nix` |
 | Bootloader, users, hostname, linger | `hosts/<Host>/configuration.nix` |

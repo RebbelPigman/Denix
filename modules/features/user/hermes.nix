@@ -32,7 +32,7 @@
     apiPort = 8642;
     proxyPort = 8645;
     dashPort = 9119;
-    chromium = lib.getExe pkgs.ungoogled-chromium;
+    quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
     waitForPort = port: ''
       i=0
       while [ "$i" -lt 50 ]; do
@@ -45,11 +45,11 @@
     '';
     hermesDesktop = pkgs.writeShellApplication {
       name = "hermes-dashboard-desktop";
-      runtimeInputs = [ pkgs.ungoogled-chromium pkgs.systemd ];
+      runtimeInputs = [ pkgs.systemd ];
       text = ''
         systemctl --user start hermes-dashboard.service || true
         ${waitForPort dashPort}
-        exec ${chromium} --new-window --app=http://127.0.0.1:${toString dashPort}
+        exec ${quteApp} hermes http://127.0.0.1:${toString dashPort}
       '';
     };
     hermesIcon = pkgs.writeText "hermes.svg" ''
@@ -122,7 +122,7 @@
     xdg.desktopEntries.hermes = {
       name = "Hermes";
       genericName = "Agent";
-      comment = "Hermes dashboard in Chromium";
+      comment = "Hermes dashboard in qutebrowser";
       exec = lib.getExe hermesDesktop;
       icon = "hermes";
       terminal = false;

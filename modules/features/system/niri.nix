@@ -137,6 +137,7 @@
 		    matches = [ 
 			  { app-id = "^brave-browser$"; }
 			  { app-id = "^google-chrome$"; }
+			  { app-id = "^org\.qutebrowser\.qutebrowser$"; }
 			];
             default-column-width.proportion = 0.85;
 			open-on-workspace = "Browser";
@@ -145,7 +146,7 @@
 		    matches = [ 
 			  { app-id = "^md.obsidian.Obsidian$"; }
 			  { app-id = "^md.Obsidian$"; }
-			  { app-id = "^chromium-browser$"; } 
+			  { app-id = "^qute-"; } 
 			];
 			open-maximized-to-edges = true;
 			open-on-workspace = "Desk";
@@ -183,7 +184,7 @@
 		  "Mod+F2".spawn-sh = "kitty yazi";
 		  "Mod+F3".spawn = lib.getExe pkgs.qalculate-gtk;
 		  "Mod+F4".spawn = "grok-bot";
-		  "Mod+F5".spawn = "chromium";
+		  "Mod+F5".spawn = "qutebrowser";
 		  "Mod+F6".spawn = "brave";
 		  "Mod+F7".spawn = "google-chrome";
 		  "Mod+F8".spawn = "obsidian";
