@@ -51,14 +51,23 @@
       }
     ];
 
-    # The Google.google-antigravity extension's own backend download is a
-    # generic-Linux prebuilt agy binary that expects FHS glibc paths and
-    # fails to exec on NixOS. It checks ~/.gemini/bin/agy for a working
-    # binary before downloading one; point it at the already-patched
-    # pkgs.antigravity-cli build instead.
-    home.activation.linkAntigravityAgy = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      mkdir -p "$HOME/.gemini/bin"
-      ln -sf "${pkgs.antigravity-cli}/bin/agy" "$HOME/.gemini/bin/agy"
+    # A prior attempt symlinked the extension's install target at
+    # ~/.gemini/bin/agy to pkgs.antigravity-cli. That package fetches the
+    # same cli_linux_x64.tar.gz artifact the extension downloads, but an
+    # old pinned version (1.2.3; the live auto-updater serves 1.5.25+) of
+    # what nixpkgs itself describes as "a Go-based terminal user interface
+    # (TUI) agent client" -- --hub mode on that build tries to init a TUI
+    # and dies with no TTY (bubbletea: could not open TTY), which looks
+    # like a login/connection failure on whatever port Cursor opens. Clean
+    # up that symlink if still present so the extension downloads its own
+    # (current, protocol-matching) backend; nixLd on the host makes that
+    # download actually executable on NixOS (see nix-ld.nix).
+    home.activation.removeAntigravityAgyOverride = config.lib.dag.entryAfter [ "writeBoundary" ] ''
+      if [ -L "$HOME/.gemini/bin/agy" ]; then
+        case "$(readlink "$HOME/.gemini/bin/agy")" in
+          */antigravity-cli-*) rm -f "$HOME/.gemini/bin/agy" ;;
+        esac
+      fi
     '';
   };
 }

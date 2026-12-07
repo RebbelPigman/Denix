@@ -12,6 +12,7 @@
       self.nixosModules.waydroid
       self.nixosModules.lanSsh
       self.nixosModules.windows
+      self.nixosModules.nixLd
     ];
 
 # system specific configuration
