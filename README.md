@@ -54,33 +54,35 @@ flake.nix
 modules/
   parts.nix                          # flake-parts systems + HM flake module
   features/
-    system/                          # flake.nixosModules.*  (+ perSystem wrappers)
-      core.nix                       # floor: ly, fonts, nix, keyring. imports the program files
+    system-programs/                 # flake.nixosModules.*  (+ perSystem wrappers) — configured programs
+      atuin.nix                      # nixosModules.atuin — theme
+      bat.nix                        # nixosModules.bat — theme
+      btop.nix                       # nixosModules.btop — hiPrio wrap + theme
+      fastfetch.nix                  # nixosModules.fastfetch — modules/theme config.jsonc
+      fuzzel.nix
+      fzf.nix                        # nixosModules.fzf — FZF_DEFAULT_OPTS colors
+      kitty.nix                      # nixosModules.kitty — system kitty.conf, TERMINAL
+      niri.nix                       # nixosModules.niri + packages.myNiri
+      noctalia.json                  # settings baked into myNoctalia
+      noctalia.nix                   # packages.myNoctalia (not a nixosModule)
       qutebrowser.nix                # packages.myQutebrowser / quteApp / myQuteUserscripts
       qutebrowser-userstyles.py      # Stylus UserCSS -> qutebrowser Greasemonkey converter (not a module)
-      kitty.nix                      # nixosModules.kitty — system kitty.conf, TERMINAL
-      bat.nix                        # nixosModules.bat — theme
-      atuin.nix                      # nixosModules.atuin — theme
-      btop.nix                       # nixosModules.btop — hiPrio wrap + theme
-      zellij.nix                     # nixosModules.zellij — theme, ZELLIJ_CONFIG_DIR
-      fastfetch.nix                  # nixosModules.fastfetch — modules/theme config.jsonc
-      fzf.nix                        # nixosModules.fzf — FZF_DEFAULT_OPTS colors
-      yazi.nix                       # nixosModules.yazi — flavors + openers, imv/mpv/vim conf + MIME + EDITOR/VISUAL
-      tiny.nix                       # nixosModules.tiny — old X+i3 core, not imported
+      sway.nix                       # nixosModules.sway + packages.mySwayConfig / myWaybar, swaylock hiPrio wrap + theme
       waydroid.nix                   # nixosModules.waydroid — Aurelius only
+      yazi.nix                       # nixosModules.yazi — flavors + openers, imv/mpv/vim conf + MIME + EDITOR/VISUAL
+      zellij.nix                     # nixosModules.zellij — theme, ZELLIJ_CONFIG_DIR
+    system-setups/                   # flake.nixosModules.*  (+ perSystem wrappers) — host stacks, display, timers
+      core.nix                       # floor: ly, fonts, nix, keyring. imports the program files
+      denix-weekly-switch.nix        # Sunday 20:00 switch (Unison orchestrator)
       desk.nix
       game.nix
-      home-manager.nix               # flake.nixosModules.myHomeManager
-      niri.nix                       # nixosModules.niri + packages.myNiri
-      sway.nix                       # nixosModules.sway + packages.mySwayConfig / myWaybar, swaylock hiPrio wrap + theme
-      noctalia.nix                   # packages.myNoctalia (not a nixosModule)
-      noctalia.json                  # settings baked into myNoctalia
-      plasma.nix                     # nixosModules.plasma + homeModules.plasma
-      karousel.nix                   # nixosModules.karousel (packages only)
-      office.nix                     # imports plasma
-      lan-ssh.nix                    # nixosModules.lanSsh (Unison + Aurelius) + denix-gc
       hermes-rebuild.nix             # nixosModules.hermesRebuild — denix-rebuild (Unison)
-      denix-weekly-switch.nix        # Sunday 20:00 switch (Unison orchestrator)
+      home-manager.nix               # flake.nixosModules.myHomeManager
+      karousel.nix                   # nixosModules.karousel (packages only)
+      lan-ssh.nix                    # nixosModules.lanSsh (Unison + Aurelius) + denix-gc
+      office.nix                     # imports plasma
+      plasma.nix                     # nixosModules.plasma + homeModules.plasma
+      tiny.nix                       # nixosModules.tiny — old X+i3 core, not imported
       windows.nix                    # VirtualBox + Windows 11 Pro VM
     user/                            # flake.homeModules.*
       catfish.nix                    # fish + kitty
@@ -88,7 +90,8 @@ modules/
       hermes.nix                     # Hermes Agent (imports agents; limp timers)
       denix-host/SKILL.md            # Hermes skill, copied into ~/Hermes/skills by hermes
       hermes-catppuccin/             # Hermes skin + dashboard theme, copied by hermes
-      agents.nix                     # Grok Bot + Claude Code packages
+      agents.nix                     # Grok Bot + Claude Code + Antigravity CLI. imports cursor
+      cursor.nix                     # Cursor IDE (pkgs.code-cursor)
       jupyter.nix                    # JupyterLab + qute-app desktop entry
       karousel.nix                   # Karousel shortcuts / kwinrc
       lan-ssh-client.nix             # homeModules.lanSshClient + hermesRemoteWebui
@@ -181,9 +184,9 @@ So a host that imports `office` or `plasma` gets the rice for every HM user on t
 
 Sway is not wrapped. `packages.mySwayConfig` is a baked config file; `nixosModules.sway` passes it with `programs.sway.extraOptions = [ "--config" … ]`. `packages.myWaybar` is the waybar config + style dir that config execs. Edit:
 
-- niri binds / outputs / window rules → `modules/features/system/niri.nix`
-- sway binds / outputs / window rules / waybar / mako → `modules/features/system/sway.nix`
-- noctalia bar / theme JSON → `modules/features/system/noctalia.json`
+- niri binds / outputs / window rules → `modules/features/system-programs/niri.nix`
+- sway binds / outputs / window rules / waybar / mako → `modules/features/system-programs/sway.nix`
+- noctalia bar / theme JSON → `modules/features/system-programs/noctalia.json`
 
 ### 5. Hardware — `hosts/<Host>/hardware-configuration.nix`
 
@@ -193,7 +196,7 @@ Generated-style filesystem / initrd / CPU bits live here as `nixosModules.<host>
 
 ## What each module does
 
-### System — `modules/features/system/`
+### System — `modules/features/system-programs/` + `modules/features/system-setups/`
 
 #### `core` → `nixosModules.core`
 
@@ -342,7 +345,7 @@ Do not import `office` / `plasma` / `karousel` on a sway-only host. Do not also 
 
 #### `noctalia` → `packages.myNoctalia` only
 
-Not a NixOS module. Wraps `noctalia-shell` with `modules/features/system/noctalia.json` (`settings.bar`, wallpaper, launcher, control center, …). `myNiri` launches it. Hosts that use niri still enable bluetooth + `power-profiles-daemon` + `upower` in the host configuration so the bar's widgets have backends.
+Not a NixOS module. Wraps `noctalia-shell` with `modules/features/system-programs/noctalia.json` (`settings.bar`, wallpaper, launcher, control center, …). `myNiri` launches it. Hosts that use niri still enable bluetooth + `power-profiles-daemon` + `upower` in the host configuration so the bar's widgets have backends.
 
 #### `plasma` → `nixosModules.plasma` + `homeModules.plasma`
 
@@ -485,6 +488,8 @@ Agent packages. No units of their own.
 
 - Grok Bot from `inputs.grok-bot` (`github:jordangarrison/grok-bot-flake`). Sway starts `grok-bot` when the bin is on PATH. Niri binds it to `Mod+F4` but does not autostart it.
 - Claude Code: `pkgs.claude-code` from nixpkgs (unfree native binary, not an npm/nodejs bundle). The nixpkgs build turns off the self-updater; the version moves with `flake.lock`. Sign in with `claude` after the first switch.
+- Antigravity CLI: `pkgs.antigravity-cli`. Main program is `agy`, not the IDE.
+- imports `homeModules.cursor` (`pkgs.code-cursor`, main program `cursor`). Do not also import cursor on a host that imports agents.
 
 `homeModules.hermes` imports this. `aureliusHome` imports it directly because Aurelius does not import hermes. A host that imports hermes must not also import agents.
 
@@ -603,7 +608,7 @@ Do not import both `niri` and `office` unless you want both sessions listed in l
 
 ## Adding a feature module
 
-1. Create `modules/features/system/<name>.nix` or `modules/features/user/<name>.nix`.
+1. Create `modules/features/system-programs/<name>.nix` (a configured program), `modules/features/system-setups/<name>.nix` (a host stack, display, office/plasma rice, or timer), or `modules/features/user/<name>.nix`.
 2. Export `flake.nixosModules.<name>` or `flake.homeModules.<name>` — a complete Nix expression, never an empty file.
 3. `git add` it.
 4. Import that name from the host configuration or host home module. Prefer host `imports` over `home-manager.sharedModules` unless every user on every plasma host should get it.
@@ -627,36 +632,37 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 
 | You want to change | Edit |
 | --- | --- |
-| Shared CLI, fonts, ly, nix settings | `features/system/core.nix` (imports the program files below) |
-| File manager / MIME / extra GUI | `features/system/desk.nix` |
-| Steam / Heroic / Proton-GE | `features/system/game.nix` |
-| Waydroid | `features/system/waydroid.nix` |
-| Niri binds, outputs, window rules | `features/system/niri.nix` |
-| Sway binds, outputs, window rules, waybar, mako, swaylock wrap + theme | `features/system/sway.nix` |
-| Noctalia bar / widgets | `features/system/noctalia.json` |
-| Plasma look, shortcuts, kwin rules | `features/system/plasma.nix` (`homeModules.plasma`) |
+| Shared CLI, fonts, ly, nix settings | `features/system-setups/core.nix` (imports the program files below) |
+| File manager / MIME / extra GUI | `features/system-setups/desk.nix` |
+| Steam / Heroic / Proton-GE | `features/system-setups/game.nix` |
+| Waydroid | `features/system-programs/waydroid.nix` |
+| Niri binds, outputs, window rules | `features/system-programs/niri.nix` |
+| Sway binds, outputs, window rules, waybar, mako, swaylock wrap + theme | `features/system-programs/sway.nix` |
+| Noctalia bar / widgets | `features/system-programs/noctalia.json` |
+| Plasma look, shortcuts, kwin rules | `features/system-setups/plasma.nix` (`homeModules.plasma`) |
 | Karousel gaps / shortcuts | `features/user/karousel.nix` |
-| Office / TeX / Krita | `features/system/office.nix` |
-| SSH server, mDNS, authorized keys, `denix-gc` | `features/system/lan-ssh.nix` |
-| `denix-rebuild` | `features/system/hermes-rebuild.nix` |
-| Sunday switch + GC | `features/system/denix-weekly-switch.nix` |
+| Office / TeX / Krita | `features/system-setups/office.nix` |
+| SSH server, mDNS, authorized keys, `denix-gc` | `features/system-setups/lan-ssh.nix` |
+| `denix-rebuild` | `features/system-setups/hermes-rebuild.nix` |
+| Sunday switch + GC | `features/system-setups/denix-weekly-switch.nix` |
 | fish + kitty shared | `features/user/catfish.nix` |
 | GTK icons on niri | `features/user/tela.nix` |
 | Hermes / Open WebUI / dashboard launchers | `features/user/hermes.nix` |
 | Hermes skill / skin / dashboard theme | `features/user/denix-host/`, `features/user/hermes-catppuccin/` |
-| Grok Bot / Claude Code packages | `features/user/agents.nix` |
+| Grok Bot / Claude Code / Antigravity CLI | `features/user/agents.nix` |
+| Cursor IDE | `features/user/cursor.nix` |
 | JupyterLab + qute-app launcher | `features/user/jupyter.nix` |
-| qutebrowser, qute-app, Greasemonkey page themes | `features/system/qutebrowser.nix`, `features/system/qutebrowser-userstyles.py` |
-| kitty system default conf, TERMINAL | `features/system/kitty.nix` |
-| bat theme | `features/system/bat.nix` |
-| atuin theme | `features/system/atuin.nix` |
-| btop wrap + theme | `features/system/btop.nix` |
-| zellij theme, ZELLIJ_CONFIG_DIR | `features/system/zellij.nix` |
-| fastfetch modules/theme | `features/system/fastfetch.nix` |
-| fzf colors | `features/system/fzf.nix` |
-| yazi flavors + openers, imv conf + image MIME, mpv conf + audio/video MIME, vim theme + text MIME + EDITOR/VISUAL | `features/system/yazi.nix` |
+| qutebrowser, qute-app, Greasemonkey page themes | `features/system-programs/qutebrowser.nix`, `features/system-programs/qutebrowser-userstyles.py` |
+| kitty system default conf, TERMINAL | `features/system-programs/kitty.nix` |
+| bat theme | `features/system-programs/bat.nix` |
+| atuin theme | `features/system-programs/atuin.nix` |
+| btop wrap + theme | `features/system-programs/btop.nix` |
+| zellij theme, ZELLIJ_CONFIG_DIR | `features/system-programs/zellij.nix` |
+| fastfetch modules/theme | `features/system-programs/fastfetch.nix` |
+| fzf colors | `features/system-programs/fzf.nix` |
+| yazi flavors + openers, imv conf + image MIME, mpv conf + audio/video MIME, vim theme + text MIME + EDITOR/VISUAL | `features/system-programs/yazi.nix` |
 | SSH client hosts, Aurelius → Unison dashboard tunnel | `features/user/lan-ssh-client.nix` |
-| VirtualBox / Windows 11 Pro | `features/system/windows.nix` |
+| VirtualBox / Windows 11 Pro | `features/system-setups/windows.nix` |
 | Bootloader, users, hostname, linger | `hosts/<Host>/configuration.nix` |
 | Disks / initrd | `hosts/<Host>/hardware-configuration.nix` |
 | Per-user packages, github.com SSH identity | `hosts/<Host>/home.nix` |
