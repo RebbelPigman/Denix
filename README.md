@@ -58,6 +58,18 @@ modules/
       core.nix                       # floor: ly, fonts, nix, keyring. imports the program files
       qutebrowser.nix                # packages.myQutebrowser / quteApp / myQuteUserscripts
       qutebrowser-userstyles.py      # Stylus UserCSS -> qutebrowser Greasemonkey converter (not a module)
+      kitty.nix                      # nixosModules.kitty — system kitty.conf, TERMINAL
+      bat.nix                        # nixosModules.bat — theme
+      atuin.nix                      # nixosModules.atuin — theme
+      vim.nix                        # nixosModules.vim — theme, text MIME, EDITOR/VISUAL
+      btop.nix                       # nixosModules.btop — hiPrio wrap + theme
+      swaylock.nix                   # nixosModules.swaylock — hiPrio wrap + theme
+      mpv.nix                        # nixosModules.mpv — conf + audio/video MIME
+      imv.nix                        # nixosModules.imv — conf + image MIME
+      zellij.nix                     # nixosModules.zellij — theme, ZELLIJ_CONFIG_DIR
+      fastfetch.nix                  # nixosModules.fastfetch — modules/theme config.jsonc
+      fzf.nix                        # nixosModules.fzf — FZF_DEFAULT_OPTS colors
+      yazi.nix                       # nixosModules.yazi — flavors + openers
       tiny.nix                       # nixosModules.tiny — old X+i3 core, not imported
       waydroid.nix                   # nixosModules.waydroid — Aurelius only
       desk.nix
@@ -189,32 +201,88 @@ Generated-style filesystem / initrd / CPU bits live here as `nixosModules.<host>
 
 #### `core` → `nixosModules.core`
 
-Baseline that every host gets. A host that imports `desk` gets `core` through it; import `core` directly only on a host that does not import `desk` (Default, Acetus).
+Baseline that every host gets. A host that imports `desk` gets `core` through it; import `core` directly only on a host that does not import `desk` (Default, Acetus). This is the floor — it does not own any program's configuration. It imports the program files below; a host that imports `core` (directly or through `desk`) must not import those program modules again.
 
-- ly display manager (no X11), gnome-keyring, sway (imported here; do not import `sway` again on a host)
+- ly display manager (no X11), gnome-keyring, sway import (do not import `sway` again on a host)
 - NetworkManager, polkit, `allowUnfree`
 - flakes + nix-command
 - Hermes Agent cachix substituter (`https://hermes-agent.cachix.org`)
 - BlexMono Nerd Font + Sarasa Gothic, fontconfig defaults
-- CLI/GUI baseline: kitty, vim, git, wget, yazi, lynx, fzf, eza, bat, dust, tldr, atuin, zellij, atop/btop/htop/powertop, fastfetch, brightnessctl, qutebrowser, mpv, imv, swaylock
-- Catppuccin Mocha on packages that take a theme (bat, btop, fzf, yazi, zellij, atuin mauve, vim, mpv, imv, fastfetch, swaylock). Kitty stays in `catfish`.
-- `btop` and `swaylock` are `hiPrio` wrapper scripts that inject the Catppuccin config.
-- qutebrowser is wrapped (`packages.myQutebrowser`) with `--config-py` baking in Catppuccin Mocha UI colors and a Vimium-whitelist keymap (`packages.myQutebrowserConfig`). `packages.quteApp` is the web-app runner (`qute-app <name> <url>`): per-app `--basedir`, its own `--desktop-file-name qute-<name>` app_id, chromeless tabs/statusbar. Page-theme Greasemonkey scripts come from `packages.myQuteUserscripts` (see `qutebrowser-userstyles.py` below) via a `systemd.user.tmpfiles.rules` link into `~/.local/share/qutebrowser/greasemonkey/catppuccin`.
-- `qutebrowser-userstyles.py` converts `catppuccin-mocha-userstyles` (Rebb's Stylus UserCSS repo) into qutebrowser Greasemonkey userscripts: resolves the pinned `catppuccin-userstyles` LESS lib, compiles with `lessc`, splits each `@-moz-document` block into its own runtime-matched `<style>` injection. `discord-catppuccin-mocha.user.css` and `stylus-catppuccin-mocha.user.css` are skipped (remote non-lib import / Stylus UI only).
-- MIME defaults: qutebrowser / imv / mpv / vim
-- yazi openers, `TERMINAL=kitty`, `EDITOR=vim`
+- bare packages with no configuration of their own: git, wget, lynx, eza, dust, tldr, atop, htop, powertop, brightnessctl
 
 The first rebuild that needs the Hermes cache must pass the same `--option extra-substituters` / `--option extra-trusted-public-keys` flags. `nix.settings` only apply after a successful switch.
+
+#### `qutebrowser` → `nixosModules.qutebrowser` + `perSystem.packages.myQutebrowser` / `quteApp` / `myQuteUserscripts`
+
+- qutebrowser is wrapped (`packages.myQutebrowser`) with `--config-py` baking in Catppuccin Mocha UI colors and a Vimium-whitelist keymap (`packages.myQutebrowserConfig`). `packages.quteApp` is the web-app runner (`qute-app <name> <url>`): per-app `--basedir`, its own `--desktop-file-name qute-<name>` app_id, chromeless tabs/statusbar. Page-theme Greasemonkey scripts come from `packages.myQuteUserscripts` (see `qutebrowser-userstyles.py` below) via a `systemd.user.tmpfiles.rules` link into `~/.local/share/qutebrowser/greasemonkey/catppuccin`.
+- `qutebrowser-userstyles.py` converts `catppuccin-mocha-userstyles` (Rebb's Stylus UserCSS repo) into qutebrowser Greasemonkey userscripts: resolves the pinned `catppuccin-userstyles` LESS lib, compiles with `lessc`, splits each `@-moz-document` block into its own runtime-matched `<style>` injection. `discord-catppuccin-mocha.user.css` and `stylus-catppuccin-mocha.user.css` are skipped (remote non-lib import / Stylus UI only).
+- web MIME defaults (`text/html`, `http`/`https`/`about`/`unknown` scheme handlers) live here
+
+#### `kitty` → `nixosModules.kitty`
+
+- system conf `environment.etc."xdg/kitty/kitty.conf"` (`lib.mkDefault`): Catppuccin-Mocha include, then `tab_bar_background none`, no `shell` line
+- catfish's `~/.config/kitty/kitty.conf` overrides it, including `shell fish`
+- `TERMINAL=kitty`
+
+#### `bat` → `nixosModules.bat`
+
+- Catppuccin Mocha theme (`programs.bat.settings.theme`, theme file under `/etc/bat/themes`)
+
+#### `atuin` → `nixosModules.atuin`
+
+- Catppuccin Mocha Mauve theme (`programs.atuin.settings.theme.name`, theme file under `/etc/atuin/themes`)
+
+#### `vim` → `nixosModules.vim`
+
+- Catppuccin Mocha colorscheme on `vim-full.customize`
+- text MIME defaults (`text/plain`, `text/*`, json/shellscript/xml/yaml/toml) → `vim.desktop`
+- `EDITOR=vim`, `VISUAL=vim`
+
+#### `btop` → `nixosModules.btop`
+
+- `hiPrio` wrapper script that injects `--config` / `--themes-dir` pointing at a Catppuccin Mocha theme and conf, since btop does not read `XDG_CONFIG_DIRS`
+
+#### `swaylock` → `nixosModules.swaylock`
+
+- `hiPrio` wrapper script that injects `--config` pointing at a Catppuccin Mocha swaylock config, since swaylock does not read `/etc`
+
+#### `mpv` → `nixosModules.mpv`
+
+- Catppuccin Mocha OSD/background colors in `/etc/mpv/mpv.conf`
+- audio/video MIME defaults → `mpv.desktop`
+
+#### `imv` → `nixosModules.imv`
+
+- Catppuccin Mocha background in `/etc/imv_config`
+- image MIME defaults → `imv.desktop`
+
+#### `zellij` → `nixosModules.zellij`
+
+- Catppuccin Mocha theme in `/etc/zellij/config.kdl`
+- `ZELLIJ_CONFIG_DIR=/etc/zellij`
+
+#### `fastfetch` → `nixosModules.fastfetch`
+
+- Catppuccin Mocha (mauve keys, blue title/logo) `/etc/fastfetch/config.jsonc`, including the `modules` list fastfetch 2.68+ requires
+
+#### `fzf` → `nixosModules.fzf`
+
+- Catppuccin Mocha `FZF_DEFAULT_OPTS` colors
+
+#### `yazi` → `nixosModules.yazi`
+
+- Catppuccin Mocha flavor (`programs.yazi.flavors`, `yazi-rs/flavors`)
+- openers: `edit` → vim, `open` → qutebrowser (new window), `play` → mpv
 
 #### `desk` → `nixosModules.desk`
 
 DE-agnostic GUI layer. Import on desktop hosts (niri, sway, or plasma). Imports `core` (and therefore `sway`). A host that imports `desk` must not also import `core` directly.
 
 - gvfs
-- MIME: directories → Nautilus, text → Kate (`mkForce` over core's vim maps), PDF/epub → zathura, torrents → qBittorrent
+- MIME: directories → Nautilus, text → Kate (`mkForce` over vim.nix), PDF/epub → zathura, torrents → qBittorrent
 - `nautilus`
 - kate, kalk, kolourpaint, qt6ct, qalculate-gtk, adw-gtk3, nwg-look, zathura, rmpc, vlc, qbittorrent, pavucontrol, wl-clipboard, wayland-utils, xdg-utils, ffmpeg, zip/unzip/p7zip/unrar
-- anki, obsidian, dropbox, brave, google-chrome (qutebrowser comes from `core`, not `desk`)
+- anki, obsidian, dropbox, brave, google-chrome (qutebrowser comes from `qutebrowser.nix`, which core imports, not desk)
 
 #### `game` → `nixosModules.game`
 
