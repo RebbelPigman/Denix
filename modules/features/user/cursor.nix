@@ -1,17 +1,17 @@
 { ... }: {
   # Cursor IDE. pkgs.code-cursor wrapped via vscode-with-extensions:
-  # remote-ssh (nixpkgs vscode-extensions set), Catppuccin Mocha theme and
-  # Google's Antigravity companion extension (both marketplace VSIX, not in
-  # the nixpkgs set). Main program is cursor.
+  # Catppuccin Mocha theme and Google's Antigravity companion extension
+  # (both marketplace VSIX, not in the nixpkgs set). Main program is cursor.
+  # Remote-SSH is Cursor's own built-in feature (~/.cursor-server), not a
+  # marketplace extension: Microsoft's ms-vscode-remote.remote-ssh refuses
+  # to activate on non-Microsoft-branded builds, Cursor included.
   # homeModules.agents imports this. Do not also import it from a host
   # that already imports agents or hermes.
   flake.homeModules.cursor = { pkgs, ... }: {
     home.packages = [
       (pkgs.vscode-with-extensions.override {
         vscode = pkgs.code-cursor;
-        vscodeExtensions = (with pkgs.vscode-extensions; [
-          ms-vscode-remote.remote-ssh
-        ]) ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [
+        vscodeExtensions = pkgs.vscode-utils.extensionsFromVscodeMarketplace [
           {
             name = "catppuccin-vsc";
             publisher = "Catppuccin";
