@@ -9,7 +9,7 @@
   # refuses to activate on non-Microsoft-branded builds, Cursor included.
   # homeModules.agents imports this. Do not also import it from a host
   # that already imports agents or hermes.
-  flake.homeModules.cursor = { pkgs, ... }: {
+  flake.homeModules.cursor = { pkgs, config, ... }: {
     home.packages = [
       (pkgs.vscode-with-extensions.override {
         vscode = pkgs.code-cursor.override { commandLineArgs = "--classic"; };
@@ -50,5 +50,15 @@
         command = "antigravity.panel.focus";
       }
     ];
+
+    # The Google.google-antigravity extension's own backend download is a
+    # generic-Linux prebuilt agy binary that expects FHS glibc paths and
+    # fails to exec on NixOS. It checks ~/.gemini/bin/agy for a working
+    # binary before downloading one; point it at the already-patched
+    # pkgs.antigravity-cli build instead.
+    home.activation.linkAntigravityAgy = config.lib.dag.entryAfter [ "writeBoundary" ] ''
+      mkdir -p "$HOME/.gemini/bin"
+      ln -sf "${pkgs.antigravity-cli}/bin/agy" "$HOME/.gemini/bin/agy"
+    '';
   };
 }
