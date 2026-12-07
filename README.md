@@ -61,22 +61,18 @@ modules/
       kitty.nix                      # nixosModules.kitty — system kitty.conf, TERMINAL
       bat.nix                        # nixosModules.bat — theme
       atuin.nix                      # nixosModules.atuin — theme
-      vim.nix                        # nixosModules.vim — theme, text MIME, EDITOR/VISUAL
       btop.nix                       # nixosModules.btop — hiPrio wrap + theme
-      swaylock.nix                   # nixosModules.swaylock — hiPrio wrap + theme
-      mpv.nix                        # nixosModules.mpv — conf + audio/video MIME
-      imv.nix                        # nixosModules.imv — conf + image MIME
       zellij.nix                     # nixosModules.zellij — theme, ZELLIJ_CONFIG_DIR
       fastfetch.nix                  # nixosModules.fastfetch — modules/theme config.jsonc
       fzf.nix                        # nixosModules.fzf — FZF_DEFAULT_OPTS colors
-      yazi.nix                       # nixosModules.yazi — flavors + openers
+      yazi.nix                       # nixosModules.yazi — flavors + openers, imv/mpv/vim conf + MIME + EDITOR/VISUAL
       tiny.nix                       # nixosModules.tiny — old X+i3 core, not imported
       waydroid.nix                   # nixosModules.waydroid — Aurelius only
       desk.nix
       game.nix
       home-manager.nix               # flake.nixosModules.myHomeManager
       niri.nix                       # nixosModules.niri + packages.myNiri
-      sway.nix                       # nixosModules.sway + packages.mySwayConfig / myWaybar
+      sway.nix                       # nixosModules.sway + packages.mySwayConfig / myWaybar, swaylock hiPrio wrap + theme
       noctalia.nix                   # packages.myNoctalia (not a nixosModule)
       noctalia.json                  # settings baked into myNoctalia
       plasma.nix                     # nixosModules.plasma + homeModules.plasma
@@ -232,29 +228,9 @@ The first rebuild that needs the Hermes cache must pass the same `--option extra
 
 - Catppuccin Mocha Mauve theme (`programs.atuin.settings.theme.name`, theme file under `/etc/atuin/themes`)
 
-#### `vim` → `nixosModules.vim`
-
-- Catppuccin Mocha colorscheme on `vim-full.customize`
-- text MIME defaults (`text/plain`, `text/*`, json/shellscript/xml/yaml/toml) → `vim.desktop`
-- `EDITOR=vim`, `VISUAL=vim`
-
 #### `btop` → `nixosModules.btop`
 
 - `hiPrio` wrapper script that injects `--config` / `--themes-dir` pointing at a Catppuccin Mocha theme and conf, since btop does not read `XDG_CONFIG_DIRS`
-
-#### `swaylock` → `nixosModules.swaylock`
-
-- `hiPrio` wrapper script that injects `--config` pointing at a Catppuccin Mocha swaylock config, since swaylock does not read `/etc`
-
-#### `mpv` → `nixosModules.mpv`
-
-- Catppuccin Mocha OSD/background colors in `/etc/mpv/mpv.conf`
-- audio/video MIME defaults → `mpv.desktop`
-
-#### `imv` → `nixosModules.imv`
-
-- Catppuccin Mocha background in `/etc/imv_config`
-- image MIME defaults → `imv.desktop`
 
 #### `zellij` → `nixosModules.zellij`
 
@@ -273,13 +249,16 @@ The first rebuild that needs the Hermes cache must pass the same `--option extra
 
 - Catppuccin Mocha flavor (`programs.yazi.flavors`, `yazi-rs/flavors`)
 - openers: `edit` → vim, `open` → qutebrowser (new window), `play` → mpv
+- vim: Catppuccin Mocha colorscheme on `vim-full.customize`, text MIME defaults (`text/plain`, `text/*`, json/shellscript/xml/yaml/toml) → `vim.desktop`, `EDITOR=vim`, `VISUAL=vim`
+- mpv: Catppuccin Mocha OSD/background colors in `/etc/mpv/mpv.conf`, audio/video MIME defaults → `mpv.desktop`
+- imv: Catppuccin Mocha background in `/etc/imv_config`, image MIME defaults → `imv.desktop`
 
 #### `desk` → `nixosModules.desk`
 
 DE-agnostic GUI layer. Import on desktop hosts (niri, sway, or plasma). Imports `core` (and therefore `sway`). A host that imports `desk` must not also import `core` directly.
 
 - gvfs
-- MIME: directories → Nautilus, text → Kate (`mkForce` over vim.nix), PDF/epub → zathura, torrents → qBittorrent
+- MIME: directories → Nautilus, text → Kate (`mkForce` over yazi.nix's vim conf), PDF/epub → zathura, torrents → qBittorrent
 - `nautilus`
 - kate, kalk, kolourpaint, qt6ct, qalculate-gtk, adw-gtk3, nwg-look, zathura, rmpc, vlc, qbittorrent, pavucontrol, wl-clipboard, wayland-utils, xdg-utils, ffmpeg, zip/unzip/p7zip/unrar
 - anki, obsidian, dropbox, brave, google-chrome (qutebrowser comes from `qutebrowser.nix`, which core imports, not desk)
@@ -356,6 +335,8 @@ Baked config (`packages.mySwayConfig`):
 - keybinds: kitty, Drawr kitty, fuzzel (baked ini), browsers incl. `$mod+Alt+b` qutebrowser, nautilus, obsidian, workspace / move chords on `Mod+Alt` / `Mod+Ctrl+Alt` + h/j/k, volume / brightness via `wpctl` / `brightnessctl`, `Print` → grim + slurp to `~/Pictures`
 - F-keys are not niri's: `F2`, `F5`–`F8` open Hermes on Drawr (`hermes`, Denix chat, `-p programmer`, `-p obsidian`, plain chat), `F1` python, `F3` yazi, `F10`–`F12` htop / atop / btop
 - waybar (`packages.myWaybar`, right side), mako with forced timeouts, a lid-switch inhibitor (sway only), and a session script that starts `dropbox` and `grok-bot` if they are on PATH. No swayidle
+
+Also in this module: a `hiPrio` wrapper script for `swaylock` that injects `--config` pointing at a Catppuccin Mocha swaylock config, since swaylock does not read `/etc`.
 
 Do not import `office` / `plasma` / `karousel` on a sway-only host. Do not also put `homeModules.tela` on `home-manager.sharedModules`. Hosts that use sway still enable pipewire + `power-profiles-daemon` + `upower` in the host configuration (volume binds use `wpctl`).
 
@@ -651,7 +632,7 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | Steam / Heroic / Proton-GE | `features/system/game.nix` |
 | Waydroid | `features/system/waydroid.nix` |
 | Niri binds, outputs, window rules | `features/system/niri.nix` |
-| Sway binds, outputs, window rules, waybar, mako | `features/system/sway.nix` |
+| Sway binds, outputs, window rules, waybar, mako, swaylock wrap + theme | `features/system/sway.nix` |
 | Noctalia bar / widgets | `features/system/noctalia.json` |
 | Plasma look, shortcuts, kwin rules | `features/system/plasma.nix` (`homeModules.plasma`) |
 | Karousel gaps / shortcuts | `features/user/karousel.nix` |
@@ -669,15 +650,11 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | kitty system default conf, TERMINAL | `features/system/kitty.nix` |
 | bat theme | `features/system/bat.nix` |
 | atuin theme | `features/system/atuin.nix` |
-| vim theme, text MIME, EDITOR/VISUAL | `features/system/vim.nix` |
 | btop wrap + theme | `features/system/btop.nix` |
-| swaylock wrap + theme | `features/system/swaylock.nix` |
-| mpv conf + audio/video MIME | `features/system/mpv.nix` |
-| imv conf + image MIME | `features/system/imv.nix` |
 | zellij theme, ZELLIJ_CONFIG_DIR | `features/system/zellij.nix` |
 | fastfetch modules/theme | `features/system/fastfetch.nix` |
 | fzf colors | `features/system/fzf.nix` |
-| yazi flavors + openers | `features/system/yazi.nix` |
+| yazi flavors + openers, imv conf + image MIME, mpv conf + audio/video MIME, vim theme + text MIME + EDITOR/VISUAL | `features/system/yazi.nix` |
 | SSH client hosts, Aurelius → Unison dashboard tunnel | `features/user/lan-ssh-client.nix` |
 | VirtualBox / Windows 11 Pro | `features/system/windows.nix` |
 | Bootloader, users, hostname, linger | `hosts/<Host>/configuration.nix` |

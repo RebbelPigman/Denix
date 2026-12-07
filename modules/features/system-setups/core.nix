@@ -6,11 +6,7 @@
       self.nixosModules.kitty
       self.nixosModules.bat
       self.nixosModules.atuin
-      self.nixosModules.vim
       self.nixosModules.btop
-      self.nixosModules.swaylock
-      self.nixosModules.mpv
-      self.nixosModules.imv
       self.nixosModules.zellij
       self.nixosModules.fastfetch
       self.nixosModules.fzf

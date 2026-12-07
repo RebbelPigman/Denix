@@ -10,6 +10,38 @@
     polkitAgent = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
     pamInit = "${pkgs.kdePackages.kwallet-pam}/libexec/pam_kwallet_init";
     swaymsg = "${pkgs.sway}/bin/swaymsg";
+    swaylockConf = pkgs.writeText "swaylock.config" ''
+      ignore-empty-password
+      color=1e1e2e
+      inside-color=1e1e2e
+      inside-clear-color=1e1e2e
+      inside-caps-lock-color=1e1e2e
+      inside-ver-color=1e1e2e
+      inside-wrong-color=1e1e2e
+      key-hl-color=a6e3a1
+      bs-hl-color=f38ba8
+      caps-lock-key-hl-color=fab387
+      caps-lock-bs-hl-color=f38ba8
+      layout-bg-color=1e1e2e
+      layout-border-color=1e1e2e
+      layout-text-color=cdd6f4
+      line-color=1e1e2e
+      line-clear-color=1e1e2e
+      line-caps-lock-color=1e1e2e
+      line-ver-color=1e1e2e
+      line-wrong-color=1e1e2e
+      ring-color=cba6f7
+      ring-clear-color=f9e2af
+      ring-caps-lock-color=fab387
+      ring-ver-color=89b4fa
+      ring-wrong-color=f38ba8
+      separator-color=1e1e2e
+      text-color=cdd6f4
+      text-clear-color=cdd6f4
+      text-caps-lock-color=cdd6f4
+      text-ver-color=cdd6f4
+      text-wrong-color=cdd6f4
+    '';
     plasmaHook = pkgs.writeShellScript "sway-plasma-hook" ''
       # ksecretd owns org.freedesktop.secrets. Do not also start gnome-keyring.
       ${ksecretd} &
@@ -95,7 +127,12 @@
         default = [ "wlr" "gtk" ];
       }
     );
-    environment.systemPackages = [ pkgs.tela-circle-icon-theme ];
+    environment.systemPackages = [
+      pkgs.tela-circle-icon-theme
+      (lib.hiPrio (pkgs.writeShellScriptBin "swaylock" ''
+        exec ${lib.getExe pkgs.swaylock} --config ${swaylockConf} "$@"
+      ''))
+    ];
 
     # gnome-keyring's dbus service owns org.freedesktop.secrets. KWallet cannot.
     services.gnome.gnome-keyring.enable = lib.mkIf plasma (lib.mkForce false);
