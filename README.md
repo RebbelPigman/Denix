@@ -55,7 +55,8 @@ modules/
   parts.nix                          # flake-parts systems + HM flake module
   features/
     system/                          # flake.nixosModules.*  (+ perSystem wrappers)
-      core.nix                       # also packages.myQutebrowser / quteApp / myQuteUserscripts
+      core.nix                       # floor: ly, fonts, nix, keyring. imports the program files
+      qutebrowser.nix                # packages.myQutebrowser / quteApp / myQuteUserscripts
       qutebrowser-userstyles.py      # Stylus UserCSS -> qutebrowser Greasemonkey converter (not a module)
       tiny.nix                       # nixosModules.tiny — old X+i3 core, not imported
       waydroid.nix                   # nixosModules.waydroid — Aurelius only
@@ -577,7 +578,7 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 
 | You want to change | Edit |
 | --- | --- |
-| Shared CLI, fonts, ly, nix settings | `features/system/core.nix` |
+| Shared CLI, fonts, ly, nix settings | `features/system/core.nix` (imports the program files below) |
 | File manager / MIME / extra GUI | `features/system/desk.nix` |
 | Steam / Heroic / Proton-GE | `features/system/game.nix` |
 | Waydroid | `features/system/waydroid.nix` |
@@ -596,7 +597,19 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | Hermes skill / skin / dashboard theme | `features/user/denix-host/`, `features/user/hermes-catppuccin/` |
 | Grok Bot / Claude Code packages | `features/user/agents.nix` |
 | JupyterLab + qute-app launcher | `features/user/jupyter.nix` |
-| qutebrowser, qute-app, Greasemonkey page themes | `features/system/core.nix`, `features/system/qutebrowser-userstyles.py` |
+| qutebrowser, qute-app, Greasemonkey page themes | `features/system/qutebrowser.nix`, `features/system/qutebrowser-userstyles.py` |
+| kitty system default conf, TERMINAL | `features/system/kitty.nix` |
+| bat theme | `features/system/bat.nix` |
+| atuin theme | `features/system/atuin.nix` |
+| vim theme, text MIME, EDITOR/VISUAL | `features/system/vim.nix` |
+| btop wrap + theme | `features/system/btop.nix` |
+| swaylock wrap + theme | `features/system/swaylock.nix` |
+| mpv conf + audio/video MIME | `features/system/mpv.nix` |
+| imv conf + image MIME | `features/system/imv.nix` |
+| zellij theme, ZELLIJ_CONFIG_DIR | `features/system/zellij.nix` |
+| fastfetch modules/theme | `features/system/fastfetch.nix` |
+| fzf colors | `features/system/fzf.nix` |
+| yazi flavors + openers | `features/system/yazi.nix` |
 | SSH client hosts, Aurelius → Unison dashboard tunnel | `features/user/lan-ssh-client.nix` |
 | VirtualBox / Windows 11 Pro | `features/system/windows.nix` |
 | Bootloader, users, hostname, linger | `hosts/<Host>/configuration.nix` |
