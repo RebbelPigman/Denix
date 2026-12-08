@@ -26,6 +26,7 @@
       self.homeModules.tela
       self.homeModules.jupyter
       self.homeModules.agents
+      self.homeModules.quarto
       self.homeModules.lanSshClient
       self.homeModules.hermesRemoteWebui
     ];

@@ -188,9 +188,9 @@
 		  "Mod+F5".spawn = "qutebrowser";
 		  "Mod+F6".spawn = "brave";
 		  "Mod+F7".spawn = "google-chrome";
-		  "Mod+F8".spawn = "obsidian";
-		  "Mod+F10".spawn-sh = "kitty htop";
-		  "Mod+F11".spawn-sh = "kitty atop";
+		  "Mod+F9".spawn = "obsidian";
+		  "Mod+F10".spawn = "cursor";
+		  "Mod+F11".spawn-sh = "kitty --hold quarto";
 		  "Mod+F12".spawn-sh = "kitty btop";
 		  "Mod+E".spawn = "nautilus";
 		  "Mod+Q".close-window = {};

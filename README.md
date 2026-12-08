@@ -93,6 +93,7 @@ modules/
       agents.nix                     # Grok Bot + Claude Code + Antigravity CLI. imports cursor
       cursor.nix                     # Cursor IDE (pkgs.code-cursor)
       jupyter.nix                    # JupyterLab + qute-app desktop entry
+      quarto.nix                     # Quarto publishing CLI (pkgs.quarto)
       karousel.nix                   # Karousel shortcuts / kwinrc
       lan-ssh-client.nix             # homeModules.lanSshClient + hermesRemoteWebui
   hosts/
@@ -312,7 +313,7 @@ Wrapper settings (in the same file):
 - US kbd with caps↔escape, ralt compose, mac numpad; touchpad tap + natural scroll
 - Catppuccin-ish layout colors, named workspaces `Browser` / `Desk` / `Drawr`
 - window rules (floating kitty, browsers + qutebrowser on Browser, Obsidian/qute-app instances on Desk, kitty-drawr / Steam / Vesktop / grok-bot on Drawr)
-- keybinds (kitty, Drawr kitty, fuzzel, noctalia IPC, browsers incl. `Mod+F5` qutebrowser, yazi/nautilus, F-keys incl. `Mod+F4` grok-bot, volume/brightness)
+- keybinds (kitty, Drawr kitty, fuzzel, noctalia IPC, browsers incl. `Mod+F5` qutebrowser, yazi/nautilus, F-keys incl. `Mod+F4` grok-bot, `Mod+F9` obsidian, `Mod+F10` cursor, `Mod+F11` quarto (held kitty), volume/brightness)
 
 Do not also put `homeModules.tela` on `home-manager.sharedModules`.
 
@@ -524,7 +525,7 @@ Home half of `lanSsh`.
 
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
-| **Aurelius** | aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, agents, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. core comes from desk (desk → core → sway); ly lists niri and sway. No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
+| **Aurelius** | aureliusHardware, myHomeManager, desk, niri, game, waydroid, lanSsh, windows | catfish, tela, jupyter, agents, quarto, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. core comes from desk (desk → core → sway); ly lists niri and sway. No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
 | **Unison** | unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel CometLake-H (`kvm-intel`), `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. NVIDIA GTX 1650 Mobile/Max-Q (TU117) via PRIME offload in `unisonHardware` — proprietary driver, iGPU drives the display, `nvidia-offload <cmd>` wakes the dGPU. Plasma via `office` (Wayland session only). core and sway come from the chain office → plasma → desk → core → sway; ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
 | **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hostname `default`. Hardware file is empty. See caveat below |
 | **Acetus** | core, acetusHardware, myHomeManager, lanSsh | lanSshClient | core only — sway comes from core, not a second sway import. No desk/game/office. grub on `/dev/sda`. `stateVersion` 25.11. nvidia/nouveau blacklisted in `acetusHardware`. Home attr `acetusHome` / `rebbAcetus` |
@@ -652,6 +653,7 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | Grok Bot / Claude Code / Antigravity CLI | `features/user/agents.nix` |
 | Cursor IDE | `features/user/cursor.nix` |
 | JupyterLab + qute-app launcher | `features/user/jupyter.nix` |
+| Quarto CLI | `features/user/quarto.nix` |
 | qutebrowser, qute-app, Greasemonkey page themes | `features/system-programs/qutebrowser.nix`, `features/system-programs/qutebrowser-userstyles.py` |
 | kitty system default conf, TERMINAL | `features/system-programs/kitty.nix` |
 | bat theme | `features/system-programs/bat.nix` |
