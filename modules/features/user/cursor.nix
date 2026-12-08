@@ -4,9 +4,11 @@
   # for vi motions in the editor (all three marketplace VSIX, not in the
   # nixpkgs set). commandLineArgs = "--classic" skips Cursor's Agents
   # Window on launch and opens straight into the IDE. Main program is
-  # cursor. Remote-SSH is Cursor's own built-in feature (~/.cursor-server),
-  # not a marketplace extension: Microsoft's ms-vscode-remote.remote-ssh
-  # refuses to activate on non-Microsoft-branded builds, Cursor included.
+  # cursor. Remote-SSH is anysphere.remote-ssh: not bundled, Cursor installs
+  # it on demand from its own gallery (marketplace.cursorapi.com, not Open
+  # VSX or Microsoft's). The wrapper's --extensions-dir is read-only, so it
+  # is pinned here. Microsoft's ms-vscode-remote.remote-ssh refuses to
+  # activate on non-Microsoft-branded builds, Cursor included.
   # homeModules.agents imports this. Do not also import it from a host
   # that already imports agents or hermes.
   flake.homeModules.cursor = { pkgs, config, ... }: {
@@ -32,6 +34,19 @@
             version = "1.33.1";
             sha256 = "sha256-P8uhtQ5+mMsBlpqIVCw3ewj+ky0IFK4b62SbVnFM1I8=";
           }
+        ] ++ [
+          (pkgs.vscode-utils.buildVscodeMarketplaceExtension {
+            mktplcRef = {
+              name = "remote-ssh";
+              publisher = "anysphere";
+              version = "1.1.19";
+            };
+            vsix = pkgs.fetchurl {
+              name = "anysphere-remote-ssh-1.1.19.vsix";
+              url = "https://marketplace.cursorapi.com/downloads/production/extensions/73a45d83-83c7-4b22-bebf-c9130b0ab3f3/1.1.19/Microsoft.VisualStudio.Services.VSIXPackage";
+              hash = "sha256-Xle5lqwoB6gXfKxYf6fprNwEJmL2sSwEvB2Dheok3L4=";
+            };
+          })
         ];
       })
     ];
