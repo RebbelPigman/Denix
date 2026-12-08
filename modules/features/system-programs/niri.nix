@@ -146,7 +146,8 @@
 			  { app-id = "^md.obsidian.Obsidian$"; }
 			  { app-id = "^md.Obsidian$"; }
 			  { app-id = "^org\.qutebrowser\.qutebrowser$"; }
-			  { app-id = "^qute-"; } 
+			  { app-id = "^qute-"; }
+			  { app-id = "^cursor$"; }
 			];
 			open-maximized-to-edges = true;
 			open-on-workspace = "Desk";
