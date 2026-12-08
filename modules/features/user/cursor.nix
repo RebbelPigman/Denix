@@ -36,10 +36,18 @@
       })
     ];
 
-    # Pin the active theme. Managed here; a GUI theme change gets reverted
-    # by the next activation.
+    # Pin the active theme and default integrated-terminal shell. Managed
+    # here; a GUI change gets reverted by the next activation. Same shell
+    # pin as kitty's `shell = "fish"` in catfish.nix, via VS Code's terminal
+    # profile settings instead of a program option.
     home.file.".config/Cursor/User/settings.json".text = builtins.toJSON {
       "workbench.colorTheme" = "Catppuccin Mocha";
+      "terminal.integrated.defaultProfile.linux" = "fish";
+      "terminal.integrated.profiles.linux" = {
+        "fish" = {
+          path = "${pkgs.fish}/bin/fish";
+        };
+      };
     };
 
     # alt+l focuses the Antigravity side panel (webview view
