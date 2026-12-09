@@ -34,9 +34,19 @@
             done
           '';
         });
-        noctalia-shell = pkgs.callPackage "${oldSrc}/pkgs/by-name/no/noctalia-shell/package.nix" {
+        # Qt 6.12 QtQuick exports its own `Color` singleton, which
+        # shadows Commons/Color.qml: every Color.m* is undefined (black
+        # and white, transparent bar). Rename the shell's singleton.
+        noctalia-shell = (pkgs.callPackage "${oldSrc}/pkgs/by-name/no/noctalia-shell/package.nix" {
           inherit noctalia-qs;
-        };
+        }).overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            mv Commons/Color.qml Commons/NColor.qml
+            find . -name '*.qml' -o -name '*.js' | xargs sed -i -E \
+              -e 's/(^|[^A-Za-z0-9_."])Color\./\1NColor./g' \
+              -e 's/target: Color$/target: NColor/'
+          '';
+        });
       in
       inputs.wrapper-modules.wrappers.noctalia-shell.wrap {
         inherit pkgs;
