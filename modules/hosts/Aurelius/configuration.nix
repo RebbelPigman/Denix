@@ -8,9 +8,7 @@
       self.nixosModules.myHomeManager
       self.nixosModules.desk
       self.nixosModules.niri
-      self.nixosModules.waydroid
       self.nixosModules.lanSsh
-      self.nixosModules.windows
       self.nixosModules.nixLd
     ];
 

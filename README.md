@@ -68,7 +68,7 @@ modules/
       qutebrowser.nix                # packages.myQutebrowser / quteApp / myQuteUserscripts
       qutebrowser-userstyles.py      # Stylus UserCSS -> qutebrowser Greasemonkey converter (not a module)
       sway.nix                       # nixosModules.sway + packages.mySwayConfig / myWaybar, swaylock hiPrio wrap + theme
-      waydroid.nix                   # nixosModules.waydroid — Aurelius only
+      waydroid.nix                   # nixosModules.waydroid — not imported by any host
       yazi.nix                       # nixosModules.yazi — flavors + openers, imv/mpv/vim conf + MIME + EDITOR/VISUAL
       zellij.nix                     # nixosModules.zellij — theme, ZELLIJ_CONFIG_DIR
     system-setups/                   # flake.nixosModules.*  (+ perSystem wrappers) — host stacks, display, timers
@@ -274,7 +274,7 @@ DE-agnostic GUI layer. Import on desktop hosts (niri, sway, or plasma). Imports 
 - Heroic overridden with gamescope + gamemode on its extraPkgs
 - vesktop, plus a hiPrio `vesktop.desktop` with `Name=Discord` so fuzzel finds it. Exec stays `vesktop`. prismlauncher
 - `services.pipewire.alsa.support32Bit` for Steam. Hosts still enable pipewire.
-- Waydroid is `nixosModules.waydroid`, not this module. Import only on the host that has images (Aurelius).
+- Waydroid is `nixosModules.waydroid`, not this module. Import only on a host that has images; no host imports it now.
 
 After the first switch that includes `waydroid`, as root:
 
@@ -525,7 +525,7 @@ Home half of `lanSsh`.
 
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
-| **Aurelius** | aureliusHardware, myHomeManager, desk, niri, waydroid, lanSsh, windows | catfish, tela, jupyter, agents, quarto, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. core comes from desk (desk → core → sway); ly lists niri and sway. No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `windows` is VirtualBox + Windows 11 Pro. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
+| **Aurelius** | aureliusHardware, myHomeManager, desk, niri, lanSsh, nixLd | catfish, tela, jupyter, agents, quarto, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. core comes from desk (desk → core → sway); ly lists niri and sway. No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
 | **Unison** | unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel CometLake-H (`kvm-intel`), `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. NVIDIA GTX 1650 Mobile/Max-Q (TU117) via PRIME offload in `unisonHardware` — proprietary driver, iGPU drives the display, `nvidia-offload <cmd>` wakes the dGPU. Plasma via `office` (Wayland session only). core and sway come from the chain office → plasma → desk → core → sway; ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
 | **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hostname `default`. Hardware file is empty. See caveat below |
 | **Acetus** | core, acetusHardware, myHomeManager, lanSsh | lanSshClient | core only — sway comes from core, not a second sway import. No desk/game/office. grub on `/dev/sda`. `stateVersion` 25.11. nvidia/nouveau blacklisted in `acetusHardware`. Home attr `acetusHome` / `rebbAcetus` |
