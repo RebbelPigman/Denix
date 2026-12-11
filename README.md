@@ -73,13 +73,13 @@ modules/
       zellij.nix                     # nixosModules.zellij — theme, ZELLIJ_CONFIG_DIR
     system-setups/                   # flake.nixosModules.*  (+ perSystem wrappers) — host stacks, display, timers
       core.nix                       # floor: ly, fonts, nix, keyring. imports the program files
-      denix-weekly-switch.nix        # Sunday 20:00 switch (Unison orchestrator)
+      denix-weekly-switch.nix        # Sunday 20:00 switch, every core host (+ denix-gc)
       desk.nix
       game.nix
       hermes-rebuild.nix             # nixosModules.hermesRebuild — denix-rebuild (Unison)
       home-manager.nix               # flake.nixosModules.myHomeManager
       karousel.nix                   # nixosModules.karousel (packages only)
-      lan-ssh.nix                    # nixosModules.lanSsh (Unison + Aurelius) + denix-gc
+      lan-ssh.nix                    # nixosModules.lanSsh (Unison + Aurelius + Acetus)
       office.nix                     # imports plasma
       plasma.nix                     # nixosModules.plasma + homeModules.plasma
       tiny.nix                       # nixosModules.tiny — old X+i3 core, not imported
@@ -388,9 +388,8 @@ Unison <-> Aurelius SSH over the LAN. No private keys in this repo. The home hal
 - `services.openssh` (key-only)
 - Avahi mDNS so they resolve as `Unison.local` / `Aurelius.local`
 - `rebb` authorized keys: Unison `id_ed25519_lan` (`rebb@lan`) and Aurelius `id_ed25519_lan` (`rebb@lan-aurelius`)
-- `denix-gc`: root only. `nix-collect-garbage --delete-older-than 30d`, then `switch-to-configuration boot` on the current system profile to prune boot entries
 
-Also grants `rebb` NOPASSWD for `/run/current-system/sw/bin/nixos-rebuild`, `/run/current-system/sw/bin/denix-gc` and `nix-collect-garbage --delete-older-than 30d`, so Unison can switch and GC Aurelius unattended.
+Also grants `rebb` NOPASSWD for `/run/current-system/sw/bin/nixos-rebuild`, `/run/current-system/sw/bin/denix-gc` and `nix-collect-garbage --delete-older-than 30d`, so a rebuild or GC over SSH runs unattended. `denix-gc` itself ships from `denixWeeklySwitch` (in `core`).
 
 #### `hermesRebuild` → `nixosModules.hermesRebuild`
 
@@ -404,15 +403,15 @@ Passwordless rebuild for the Hermes agent (no TTY / askpass). Import on a host t
 
 #### `denixWeeklySwitch` → `nixosModules.denixWeeklySwitch`
 
-Sunday 20:00 (host TZ, SAST) `nixos-rebuild switch`, then `denix-gc`. Import on Unison only.
+Sunday 20:00 (host TZ, SAST) `nixos-rebuild switch` of this host, then `denix-gc`. Imported by `core`, so every host runs its own timer. No SSH to other hosts.
 
-- git pull --ff-only as `rebb`
-- switch this host, then delete boot entries and store paths older than 30 days
-- SSH to Aurelius if it answers; switch, then the same 30-day GC. Skip if SSH fails
+- git pull --ff-only as the checkout owner; a failed pull logs and switches the checkout as it is
+- switch this host (hostname `default` → attr `Default`), then delete boot entries and store paths older than 30 days
+- no Denix checkout at `/home/rebb/Dropbox/Projects/Denix` → log and exit 0
 - no `nix flake update`
 - plain `nixos-rebuild`: Hermes comes from the locked `hermes-agent`, not upstream HEAD
 - timer is `Persistent = true`: a missed Sunday runs at the next boot
-- `denix-gc` comes from `lanSsh` (Unison and Aurelius)
+- ships `denix-gc`: root only. `nix-collect-garbage --delete-older-than 30d`, then `switch-to-configuration boot` on the current system profile to prune boot entries. sudo NOPASSWD rule for it stays in `lanSsh`
 
 Hermes cron cannot run this (3-minute interrupt).
 
@@ -526,7 +525,7 @@ Home half of `lanSsh`.
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
 | **Aurelius** | aureliusHardware, myHomeManager, desk, niri, lanSsh, nixLd | catfish, tela, jupyter, agents, quarto, lanSshClient, hermesRemoteWebui | systemd-boot, AMD (`kvm-amd`), `linuxPackages_latest`, user `rebb` with linger (login shell bash), pipewire, printing. core comes from desk (desk → core → sway); ly lists niri and sway. No Xorg. Home attr `aureliusHome` / `rebbAurelius`. `agents` is packages only (Grok Bot, Claude Code); niri binds grok-bot but does not exec it |
-| **Unison** | unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh, denixWeeklySwitch | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel CometLake-H (`kvm-intel`), `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. NVIDIA GTX 1650 Mobile/Max-Q (TU117) via PRIME offload in `unisonHardware` — proprietary driver, iGPU drives the display, `nvidia-offload <cmd>` wakes the dGPU. Plasma via `office` (Wayland session only). core and sway come from the chain office → plasma → desk → core → sway; ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
+| **Unison** | unisonHardware, myHomeManager, office, game, hermesRebuild, lanSsh | catfish, hermes, jupyter, lanSshClient (+ plasma, karousel via sharedModules) | systemd-boot, Intel CometLake-H (`kvm-intel`), `linuxPackages_latest`, user `rebb` with linger and fish login shell, pipewire, printing. NVIDIA GTX 1650 Mobile/Max-Q (TU117) via PRIME offload in `unisonHardware` — proprietary driver, iGPU drives the display, `nvidia-offload <cmd>` wakes the dGPU. Plasma via `office` (Wayland session only). core and sway come from the chain office → plasma → desk → core → sway; ly lists plasma and sway, not Plasma (X11). Sway uses KWallet, KDE Qt theme, and KDE portals except screencast/screenshot (wlr) and notifications (mako). Home attr `unisonHome` / `rebbUnison`. Do not import `tela` or `sway` |
 | **Default** | core, defaultHardware, myHomeManager | (bash only) | Template. User `john`. Hostname `default`. Hardware file is empty. See caveat below |
 | **Acetus** | core, acetusHardware, myHomeManager, lanSsh | lanSshClient | core only — sway comes from core, not a second sway import. No desk/game/office. grub on `/dev/sda`. `stateVersion` 25.11. nvidia/nouveau blacklisted in `acetusHardware`. Home attr `acetusHome` / `rebbAcetus` |
 
@@ -624,7 +623,7 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 - **Plasma vs niri.** Plasma/karousel home modules stay off niri hosts. `tela` stays off `sharedModules` and off Unison — qtct/Fusion fights Plasma's color scheme.
 - **Hermes linger.** Aurelius and Unison set `users.users.rebb.linger = true`. A host that imports `homeModules.hermes` without linger will start units that vanish after logout.
 - **Hermes revision.** `denix-rebuild` builds Hermes from upstream HEAD; plain `nixos-rebuild` and the Sunday timer build the locked rev. A Sunday switch can move Hermes back to the lockfile.
-- **Garbage collection.** There is no `nix.gc`. Both hosts collect only through `denix-gc` on the Sunday run; Aurelius only if Unison reaches it over SSH.
+- **Garbage collection.** There is no `nix.gc`. Every core host collects only through `denix-gc` on its own Sunday run.
 - **Evaluation sees git.** Untracked feature files are invisible to `self.nixosModules` / `self.homeModules`.
 
 ---
@@ -643,9 +642,9 @@ If two modules set the same unique option (`gtk.iconTheme.package`, a single des
 | Plasma look, shortcuts, kwin rules | `features/system-setups/plasma.nix` (`homeModules.plasma`) |
 | Karousel gaps / shortcuts | `features/user/karousel.nix` |
 | Office / TeX / Krita | `features/system-setups/office.nix` |
-| SSH server, mDNS, authorized keys, `denix-gc` | `features/system-setups/lan-ssh.nix` |
+| SSH server, mDNS, authorized keys | `features/system-setups/lan-ssh.nix` |
 | `denix-rebuild` | `features/system-setups/hermes-rebuild.nix` |
-| Sunday switch + GC | `features/system-setups/denix-weekly-switch.nix` |
+| Sunday switch + GC, `denix-gc` | `features/system-setups/denix-weekly-switch.nix` |
 | fish + kitty shared | `features/user/catfish.nix` |
 | GTK icons on niri | `features/user/tela.nix` |
 | Hermes / Open WebUI / dashboard launchers | `features/user/hermes.nix` |

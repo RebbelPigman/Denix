@@ -11,6 +11,7 @@
       self.nixosModules.fastfetch
       self.nixosModules.fzf
       self.nixosModules.yazi
+      self.nixosModules.denixWeeklySwitch
     ];
 
     # No Xorg. ly must not start or list an X session.
