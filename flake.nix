@@ -41,7 +41,13 @@
       url = "github:catppuccin/userstyles";
       flake = false;
     };
+
+    # Pinned nixpkgs rev for noctalia-shell v4 recipes (before the v5 C++/TOML rewrite).
+    nixpkgs-noctalia-v4 = {
+      url = "github:NixOS/nixpkgs/6774f7bc253789b113a4f39285dc0fa100abeacc";
+      flake = false;
+    };
   };
 
-  outputs = inputs: inputs.flake-parts.lib.mkFlake {inherit inputs;} (inputs.import-tree ./modules);
+  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }
