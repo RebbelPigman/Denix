@@ -12,8 +12,10 @@ secrets.env
 *.key
 id_rsa
 id_rsa.pub
+id_rsa_*
 id_ed25519
 id_ed25519.pub
+id_ed25519_*
 
 # nix-build / nixos-rebuild drop these in cwd.
 result

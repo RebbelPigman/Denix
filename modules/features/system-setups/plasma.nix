@@ -127,7 +127,12 @@
       kwin = {
         virtualDesktops = {
           rows = 4;
-          names = [ "Web" "Main" "Back" "Term" ];
+          names = [
+            "Web"
+            "Main"
+            "Back"
+            "Term"
+          ];
         };
         effects.hideCursor.enable = true;
       };
@@ -135,18 +140,34 @@
       kscreenlocker.timeout = 30;
 
       shortcuts = {
-        ksmserver."Lock Session" = [ "Screensaver" "Meta+Alt+L" ];
+        ksmserver."Lock Session" = [
+          "Screensaver"
+          "Meta+Alt+L"
+        ];
         ksmserver."Log Out" = "Ctrl+Alt+Del";
         "KDE Keyboard Layout Switcher"."Switch to Next Keyboard Layout" = "Meta+Alt+K";
         kaccess."Toggle Screen Reader On and Off" = "Meta+Alt+S";
         kwin = {
           "Activate Window Demanding Attention" = "Meta+Ctrl+A";
           "Edit Tiles" = "Meta+T";
-          Expose = [ "Ctrl+F9" "Meta+F9" ];
-          ExposeAll = [ "Launch (C)" "Ctrl+F10" "Meta+F10" ];
-          ExposeClass = [ "Ctrl+F7" "Meta+F7" ];
+          Expose = [
+            "Ctrl+F9"
+            "Meta+F9"
+          ];
+          ExposeAll = [
+            "Launch (C)"
+            "Ctrl+F10"
+            "Meta+F10"
+          ];
+          ExposeClass = [
+            "Ctrl+F7"
+            "Meta+F7"
+          ];
           "Grid View" = "Meta+G";
-          "Kill Window" = [ "Meta+Shift+Q" "Meta+Ctrl+Esc" ];
+          "Kill Window" = [
+            "Meta+Shift+Q"
+            "Meta+Ctrl+Esc"
+          ];
           MoveMouseToCenter = "Meta+F6";
           MoveMouseToFocus = "Meta+F5";
           Overview = "Meta+O";
@@ -159,13 +180,34 @@
           "Switch to Desktop 2" = "Ctrl+F2";
           "Switch to Desktop 3" = "Ctrl+F3";
           "Switch to Desktop 4" = "Meta+F4";
-          "Switch to Next Desktop" = [ "Meta+J" "Meta+Down" ];
-          "Switch to Previous Desktop" = [ "Meta+K" "Meta+Up" ];
-          "Walk Through Windows" = [ "Alt+Tab" "Meta+Tab" ];
-          "Walk Through Windows (Reverse)" = [ "Alt+Shift+Tab" "Meta+Shift+Tab" ];
-          "Walk Through Windows of Current Application" = [ "Alt+`" "Meta+`" ];
-          "Walk Through Windows of Current Application (Reverse)" = [ "Alt+~" "Meta+~" ];
-          "Window Close" = [ "Alt+F4" "Meta+Q" ];
+          "Switch to Next Desktop" = [
+            "Meta+J"
+            "Meta+Down"
+          ];
+          "Switch to Previous Desktop" = [
+            "Meta+K"
+            "Meta+Up"
+          ];
+          "Walk Through Windows" = [
+            "Alt+Tab"
+            "Meta+Tab"
+          ];
+          "Walk Through Windows (Reverse)" = [
+            "Alt+Shift+Tab"
+            "Meta+Shift+Tab"
+          ];
+          "Walk Through Windows of Current Application" = [
+            "Alt+`"
+            "Meta+`"
+          ];
+          "Walk Through Windows of Current Application (Reverse)" = [
+            "Alt+~"
+            "Meta+~"
+          ];
+          "Window Close" = [
+            "Alt+F4"
+            "Meta+Q"
+          ];
           "Window Fullscreen" = "Meta+F";
           "Window Maximize" = "Meta+PgUp";
           "Window Minimize" = "Meta+PgDown";
@@ -181,9 +223,15 @@
           view_actual_size = "Meta+0";
           view_zoom_in = "Meta++";
         };
-        org_kde_powerdevil.powerProfile = [ "Battery" "Meta+B" ];
+        org_kde_powerdevil.powerProfile = [
+          "Battery"
+          "Meta+B"
+        ];
         plasmashell = {
-          "activate application launcher" = [ "Alt+F1" "Meta+Shift+D" ];
+          "activate application launcher" = [
+            "Alt+F1"
+            "Meta+Shift+D"
+          ];
           "activate task manager entry 1" = "Meta+1";
           "activate task manager entry 2" = "Meta+2";
           "activate task manager entry 3" = "Meta+3";
@@ -279,8 +327,7 @@
           opacityactiverule = 2;
           opacityinactive = 70;
           opacityinactiverule = 2;
-          wmclass = "python3.14 anki";
-          wmclasscomplete = true;
+          wmclass = "anki";
           wmclassmatch = 1;
         };
         kwinrulesrc."74a64d3d-8d3e-4cc6-a2fb-43c4db39895e" = {

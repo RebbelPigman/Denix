@@ -14,7 +14,7 @@ metadata:
 
 # Denix host skill
 
-Operate github.com/RebbelPigman/Denix checked out at `~/Dropbox/Projects/Denix`. Load repo-root `AGENTS.md` and follow it. File writes stay under `~/Dropbox/Projects/Denix`.
+Operate github.com/RebbelPigman/Denix checked out at `~/Dropbox/Projects/Denix`. Follow `README.md` and the procedure below. File writes stay under `~/Dropbox/Projects/Denix`.
 
 ## When to use
 
@@ -22,7 +22,7 @@ Any request to change a Denix module, activate a feature on a host, rebuild, or 
 
 ## Procedure
 
-1. `hostnamectl --static` → flake attr from `AGENTS.md` host map. Stop if unknown.
+1. `hostnamectl --static` → flake attr from `README.md`'s Current hosts table (`default` maps to `Default`). Stop if unknown.
 2. `cd ~/Dropbox/Projects/Denix && GIT_SSH_COMMAND='ssh -F ~/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes' git pull --ff-only`. Stop on a foreign dirty tree. Plain git hits the OpenSSH owner check.
 3. Read `README.md`, then only that host’s files plus the feature being changed.
 4. Edit. `git add` new `.nix` files.
@@ -46,7 +46,7 @@ Fix the error in-tree and retry. After five failures, stop.
 ## Pitfalls
 
 - Hostname `default` uses attr `Default`.
-- Open WebUI on `:8645` has no tools. Use Hermes CLI, dashboard, or `:8642`.
+- `:8645` is `hermes-proxy` (xAI proxy), not a chat UI. Use Hermes CLI, dashboard (`:9119`), or API (`:8642`).
 - There is no **set changes** phrase. Boot follows a successful test when the goal is done.
 - `update` is switch, not `nix flake update`. Switch is Sunday unless they say update.
 - Untracked feature files are invisible to `self.nixosModules` / `self.homeModules`.
