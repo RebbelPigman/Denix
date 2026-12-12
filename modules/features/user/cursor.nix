@@ -2,7 +2,7 @@
   # Cursor IDE. pkgs.code-cursor wrapped via vscode-with-extensions:
   # Catppuccin Mocha theme, Google's Antigravity companion, and VSCodeVim
   # for vi motions in the editor (all three marketplace VSIX, not in the
-  # nixpkgs set). commandLineArgs = "--classic" skips Cursor's Agents
+  # nixpkgs set). Claude Code comes from pkgs.vscode-extensions. commandLineArgs = "--classic" skips Cursor's Agents
   # Window on launch and opens straight into the IDE. Main program is
   # cursor. Remote-SSH is anysphere.remote-ssh: not bundled, Cursor installs
   # it on demand from its own gallery (marketplace.cursorapi.com, not Open
@@ -47,6 +47,9 @@
               hash = "sha256-Xle5lqwoB6gXfKxYf6fprNwEJmL2sSwEvB2Dheok3L4=";
             };
           })
+        ] ++ [
+          # Claude Code (anthropic.claude-code) from the nixpkgs set.
+          pkgs.vscode-extensions.anthropic.claude-code
         ];
       })
     ];
