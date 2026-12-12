@@ -27,10 +27,14 @@
 
     networking.hostName = "Aurelius";
 
+    # Login/SSH shell for rebb (HM catfish is config only; this wires PATH).
+    programs.fish.enable = true;
+
     users.users.rebb = {
       isNormalUser = true;
       description = "rebb";
       extraGroups = [ "wheel" "networkmanager" ];
+      shell = pkgs.fish;
       linger = true;
     };
 

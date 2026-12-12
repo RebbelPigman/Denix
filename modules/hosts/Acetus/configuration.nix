@@ -20,9 +20,13 @@
 
     time.timeZone = "Africa/Johannesburg";
 
+    # Login/SSH shell for rebb.
+    programs.fish.enable = true;
+
     users.users.rebb = {  # username
       isNormalUser = true;
       extraGroups = [ "wheel" "networkmanager" ]; # sudo & network manager
+      shell = pkgs.fish;
     };
 
     home-manager.users.rebb = self.homeModules.acetusHome;
