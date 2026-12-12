@@ -23,245 +23,257 @@
   # `hermes` from. "." is the documented placeholder for "use launch dir"
   # on the local CLI/TUI. systemd WorkingDirectory stays $HOME so the
   # gateway unit still has an absolute path.
-  flake.homeModules.hermes = { pkgs, config, lib, inputs, ... }:
-  let
-    system = pkgs.stdenv.hostPlatform.system;
-    hermesPkg = inputs.hermes-agent.packages.${system}.default;
-    hermesHome = "${config.home.homeDirectory}/Hermes";
-    secretsEnv = "${hermesHome}/secrets.env";
-    apiPort = 8642;
-    proxyPort = 8645;
-    dashPort = 9119;
-    quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
-    waitForPort = port: ''
-      i=0
-      while [ "$i" -lt 50 ]; do
-        if (echo >/dev/tcp/127.0.0.1/${toString port}) >/dev/null 2>&1; then
-          break
+  flake.homeModules.hermes =
+    {
+      pkgs,
+      config,
+      lib,
+      inputs,
+      ...
+    }:
+    let
+      system = pkgs.stdenv.hostPlatform.system;
+      hermesPkg = inputs.hermes-agent.packages.${system}.default;
+      hermesHome = "${config.home.homeDirectory}/Hermes";
+      secretsEnv = "${hermesHome}/secrets.env";
+      apiPort = 8642;
+      proxyPort = 8645;
+      dashPort = 9119;
+      quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
+      waitForPort = port: ''
+        i=0
+        while [ "$i" -lt 50 ]; do
+          if (echo >/dev/tcp/127.0.0.1/${toString port}) >/dev/null 2>&1; then
+            break
+          fi
+          i=$((i + 1));
+          sleep 0.2
+        done
+      '';
+      hermesDesktop = pkgs.writeShellApplication {
+        name = "hermes-dashboard-desktop";
+        runtimeInputs = [ pkgs.systemd ];
+        text = ''
+          systemctl --user start hermes-dashboard.service || true
+          ${waitForPort dashPort}
+          exec ${quteApp} hermes http://127.0.0.1:${toString dashPort}
+        '';
+      };
+      hermesIcon = pkgs.writeText "hermes.svg" ''
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+          <rect width="64" height="64" rx="12" fill="#1B1B2F"/>
+          <path d="M16 44 L32 12 L48 44" fill="none" stroke="#C9A227" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="32" cy="48" r="5" fill="#C9A227"/>
+        </svg>
+      '';
+      # Managed scope: hermes_cli.managed_scope deep-merges this over every
+      # profile's config.yaml, per leaf, even when the profile key is absent.
+      # Profile files must not carry their own agent.reasoning_overrides or
+      # a model swap stops following this pin.
+      managedScope = pkgs.writeTextDir "config.yaml" ''
+        agent:
+          reasoning_overrides:
+            grok-4.3: low
+            grok-4.5: high
+            grok-4.6: low
+            grok-4.7: medium
+      '';
+      limp = "${config.home.homeDirectory}/Dropbox/AgentGarden/Scripts/limpMode.sh";
+      mkLimpWrapper =
+        action:
+        pkgs.writeShellApplication {
+          name = "limpmode-${action}";
+          runtimeInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.git
+            pkgs.gnugrep
+            pkgs.python3
+            pkgs.systemd
+          ];
+          text = ''
+            export PATH="/run/wrappers/bin:/run/current-system/sw/bin:/etc/profiles/per-user/${config.home.username}/bin:${config.home.homeDirectory}/.nix-profile/bin:$PATH"
+            export HOME="${config.home.homeDirectory}"
+            export HERMES_HOME="${hermesHome}"
+            exec ${pkgs.bash}/bin/bash ${lib.escapeShellArg limp} ${action}
+          '';
+        };
+      mkLimpService = action: {
+        Unit.Description = "Agent Garden limp mode ${action}";
+        Service = {
+          Type = "oneshot";
+          ExecStart = "${mkLimpWrapper action}/bin/limpmode-${action}";
+          TimeoutStartSec = "10min";
+        };
+      };
+    in
+    {
+      imports = [
+        inputs.hermes-agent.homeManagerModules.default
+        self.homeModules.denix
+        self.homeModules.agents
+      ];
+
+      home.packages = [
+        hermesDesktop
+      ];
+
+      home.sessionVariables.HERMES_HOME = hermesHome;
+      home.sessionVariables.HERMES_MANAGED_DIR = "${managedScope}";
+
+      programs.hermes-agent = {
+        enable = true;
+        package = hermesPkg;
+        desktop.enable = false;
+      };
+
+      xdg.dataFile."icons/hicolor/scalable/apps/hermes.svg".source = hermesIcon;
+
+      xdg.desktopEntries.hermes = {
+        name = "Hermes";
+        genericName = "Agent";
+        comment = "Hermes dashboard in qutebrowser";
+        exec = lib.getExe hermesDesktop;
+        icon = "hermes";
+        terminal = false;
+        categories = [
+          "Development"
+          "Network"
+        ];
+        startupNotify = true;
+      };
+
+      services.hermes-agent = {
+        enable = true;
+        package = hermesPkg;
+        hermesHome = hermesHome;
+        gateway.enable = true;
+        backend.mode = "none";
+        # Unit PATH is hermes + bash + coreutils + git + extraPackages.
+        # Login PATH is not inherited. Cron scope isolation does
+        # shutil.which("systemd-run"). Missing bin fails the probe and the
+        # warning text blames the user bus. Dispatch stays degraded, so
+        # KillMode=control-group kills the job when the gateway restarts.
+        extraPackages = [ pkgs.systemd ];
+        hermesHomeFiles = {
+          "skills/denix-host/SKILL.md" = ./denix-host/SKILL.md;
+          "skins/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.skin.yaml;
+          "dashboard-themes/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.dashboard.yaml;
+        };
+        settings = {
+          model.provider = "xai-oauth";
+          # Root ~/Hermes/config.yaml only. Profile files pin their own model.
+          # Was grok-4.6, and activation kept writing that over the root file.
+          model.default = "grok-4.7";
+          # Catppuccin Mocha for CLI/TUI skin + Web dashboard theme.
+          display.skin = "catppuccin-mocha";
+          dashboard.theme = "catppuccin-mocha";
+          # Banner is noise while denix-rebuild tracks upstream HEAD.
+          updates.check = false;
+          # Root ~/Hermes/config.yaml only. The HM module deep-merges settings
+          # and keeps every other key. Hand-set multiplex dies if this is absent
+          # and an activation rewrites the gateway section.
+          gateway.multiplex_profiles = true;
+          # Local plugin at ~/Hermes/plugins/hermes-session-reset-policy (do not
+          # hermes plugins update — that overwrites the thread-skip patch).
+          plugins.enabled = [ "hermes-session-reset-policy" ];
+          terminal.backend = "local";
+          terminal.cwd = ".";
+          terminal.timeout = 600;
+          approvals.mode = "smart";
+          approvals.smart_policy = ''
+            Allow /run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ${config.denix.flakePath}#* so the agent can loop a failing eval. Never pass --sudo.
+            Allow nixos-rebuild boot after a successful test when the Denix module goal is achieved. There is no set-changes phrase.
+            Allow nixos-rebuild switch only on the Sunday timer, or when the user said update this turn. Not nix flake update.
+            Allow git push when the user said push this turn, or local time is 19:00-07:00 SAST and the push is work finished this session. Never --force.
+            Deny git push --force, git reset --hard, and any write outside ${config.denix.flakePath}.
+          '';
+        };
+        environment = {
+          API_SERVER_ENABLED = "true";
+          API_SERVER_HOST = "127.0.0.1";
+          API_SERVER_PORT = toString apiPort;
+          # hermes_cli.managed_scope.get_managed_dir(): read every call, no
+          # caching at import, so one env var covers every multiplexed profile
+          # this gateway process serves.
+          HERMES_MANAGED_DIR = "${managedScope}";
+        };
+        environmentFiles = [ secretsEnv ];
+      };
+
+      systemd.user.services.hermes-proxy = {
+        Unit = {
+          Description = "Hermes xAI subscription proxy";
+          After = [ "hermes-agent.service" ];
+        };
+        Service = {
+          ExecStart = "${hermesPkg}/bin/hermes proxy start --provider xai --host 127.0.0.1 --port ${toString proxyPort}";
+          Restart = "on-failure";
+          RestartSec = "5s";
+          Environment = [ "HERMES_HOME=${hermesHome}" ];
+          WorkingDirectory = hermesHome;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+
+      systemd.user.services.hermes-dashboard = {
+        Unit = {
+          Description = "Hermes Web Dashboard";
+          After = [ "hermes-agent.service" ];
+        };
+        Service = {
+          ExecStart = "${hermesPkg}/bin/hermes dashboard --no-open --host 127.0.0.1 --port ${toString dashPort}";
+          Restart = "on-failure";
+          RestartSec = "5s";
+          Environment = [ "HERMES_HOME=${hermesHome}" ];
+          WorkingDirectory = hermesHome;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+
+      systemd.user.services.limpmode-on = mkLimpService "on";
+      systemd.user.services.limpmode-off = mkLimpService "off";
+      systemd.user.timers.limpmode-on = {
+        Unit.Description = "Limp mode on at 19:00 SAST";
+        Timer = {
+          OnCalendar = "*-*-* 19:00:00 Africa/Johannesburg";
+          Persistent = false;
+          Unit = "limpmode-on.service";
+        };
+        Install.WantedBy = [ "timers.target" ];
+      };
+      systemd.user.timers.limpmode-off = {
+        Unit.Description = "Limp mode off at 07:00 SAST";
+        Timer = {
+          OnCalendar = "*-*-* 07:00:00 Africa/Johannesburg";
+          Persistent = false;
+          Unit = "limpmode-off.service";
+        };
+        Install.WantedBy = [ "timers.target" ];
+      };
+
+      home.activation.hermesDirs = config.lib.dag.entryAfter [ "writeBoundary" ] ''
+        mkdir -p ${lib.escapeShellArg hermesHome}
+        if [ ! -f ${lib.escapeShellArg secretsEnv} ]; then
+          umask 077
+          printf '%s\n' '# API_SERVER_KEY=replace-me' > ${lib.escapeShellArg secretsEnv}
         fi
-        i=$((i + 1));
-        sleep 0.2
-      done
-    '';
-    hermesDesktop = pkgs.writeShellApplication {
-      name = "hermes-dashboard-desktop";
-      runtimeInputs = [ pkgs.systemd ];
-      text = ''
-        systemctl --user start hermes-dashboard.service || true
-        ${waitForPort dashPort}
-        exec ${quteApp} hermes http://127.0.0.1:${toString dashPort}
+        # Seed Catppuccin into every profile home. CLI skins and dashboard themes
+        # resolve from the active profile's HERMES_HOME, not only the root tree.
+        skinSrc=${lib.escapeShellArg hermesHome}/skins/catppuccin-mocha.yaml
+        dashSrc=${lib.escapeShellArg hermesHome}/dashboard-themes/catppuccin-mocha.yaml
+        if [ -d ${lib.escapeShellArg hermesHome}/profiles ]; then
+          for profile in ${lib.escapeShellArg hermesHome}/profiles/*; do
+            [ -d "$profile" ] || continue
+            mkdir -p "$profile/skins" "$profile/dashboard-themes"
+            if [ -f "$skinSrc" ]; then
+              cp -f "$skinSrc" "$profile/skins/catppuccin-mocha.yaml"
+            fi
+            if [ -f "$dashSrc" ]; then
+              cp -f "$dashSrc" "$profile/dashboard-themes/catppuccin-mocha.yaml"
+            fi
+          done
+        fi
       '';
     };
-    hermesIcon = pkgs.writeText "hermes.svg" ''
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-        <rect width="64" height="64" rx="12" fill="#1B1B2F"/>
-        <path d="M16 44 L32 12 L48 44" fill="none" stroke="#C9A227" stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="32" cy="48" r="5" fill="#C9A227"/>
-      </svg>
-    '';
-    # Managed scope: hermes_cli.managed_scope deep-merges this over every
-    # profile's config.yaml, per leaf, even when the profile key is absent.
-    # Profile files must not carry their own agent.reasoning_overrides or
-    # a model swap stops following this pin.
-    managedScope = pkgs.writeTextDir "config.yaml" ''
-      agent:
-        reasoning_overrides:
-          grok-4.3: low
-          grok-4.5: high
-          grok-4.6: low
-          grok-4.7: medium
-    '';
-    limp = "/home/rebb/Dropbox/AgentGarden/Scripts/limpMode.sh";
-    mkLimpWrapper = action:
-      pkgs.writeShellApplication {
-        name = "limpmode-${action}";
-        runtimeInputs = [
-          pkgs.bash
-          pkgs.coreutils
-          pkgs.git
-          pkgs.gnugrep
-          pkgs.python3
-          pkgs.systemd
-        ];
-        text = ''
-          export PATH="/run/wrappers/bin:/run/current-system/sw/bin:/etc/profiles/per-user/rebb/bin:/home/rebb/.nix-profile/bin:$PATH"
-          export HOME="${config.home.homeDirectory}"
-          export HERMES_HOME="${hermesHome}"
-          exec ${pkgs.bash}/bin/bash ${limp} ${action}
-        '';
-      };
-    mkLimpService = action: {
-      Unit.Description = "Agent Garden limp mode ${action}";
-      Service = {
-        Type = "oneshot";
-        ExecStart = "${mkLimpWrapper action}/bin/limpmode-${action}";
-        TimeoutStartSec = "10min";
-      };
-    };
-  in {
-    imports = [
-      inputs.hermes-agent.homeManagerModules.default
-      self.homeModules.agents
-    ];
-
-    home.packages = [
-      hermesDesktop
-    ];
-
-    home.sessionVariables.HERMES_HOME = hermesHome;
-    home.sessionVariables.HERMES_MANAGED_DIR = "${managedScope}";
-
-    programs.hermes-agent = {
-      enable = true;
-      package = hermesPkg;
-      desktop.enable = false;
-    };
-
-    xdg.dataFile."icons/hicolor/scalable/apps/hermes.svg".source = hermesIcon;
-
-    xdg.desktopEntries.hermes = {
-      name = "Hermes";
-      genericName = "Agent";
-      comment = "Hermes dashboard in qutebrowser";
-      exec = lib.getExe hermesDesktop;
-      icon = "hermes";
-      terminal = false;
-      categories = [ "Development" "Network" ];
-      startupNotify = true;
-    };
-
-    services.hermes-agent = {
-      enable = true;
-      package = hermesPkg;
-      hermesHome = hermesHome;
-      gateway.enable = true;
-      backend.mode = "none";
-      # Unit PATH is hermes + bash + coreutils + git + extraPackages.
-      # Login PATH is not inherited. Cron scope isolation does
-      # shutil.which("systemd-run"). Missing bin fails the probe and the
-      # warning text blames the user bus. Dispatch stays degraded, so
-      # KillMode=control-group kills the job when the gateway restarts.
-      extraPackages = [ pkgs.systemd ];
-      hermesHomeFiles = {
-        "skills/denix-host/SKILL.md" = ./denix-host/SKILL.md;
-        "skins/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.skin.yaml;
-        "dashboard-themes/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.dashboard.yaml;
-      };
-      settings = {
-        model.provider = "xai-oauth";
-        # Root ~/Hermes/config.yaml only. Profile files pin their own model.
-        # Was grok-4.6, and activation kept writing that over the root file.
-        model.default = "grok-4.7";
-        # Catppuccin Mocha for CLI/TUI skin + Web dashboard theme.
-        display.skin = "catppuccin-mocha";
-        dashboard.theme = "catppuccin-mocha";
-        # Banner is noise while denix-rebuild tracks upstream HEAD.
-        updates.check = false;
-        # Root ~/Hermes/config.yaml only. The HM module deep-merges settings
-        # and keeps every other key. Hand-set multiplex dies if this is absent
-        # and an activation rewrites the gateway section.
-        gateway.multiplex_profiles = true;
-        # Local plugin at ~/Hermes/plugins/hermes-session-reset-policy (do not
-        # hermes plugins update — that overwrites the thread-skip patch).
-        plugins.enabled = [ "hermes-session-reset-policy" ];
-        terminal.backend = "local";
-        terminal.cwd = ".";
-        terminal.timeout = 600;
-        approvals.mode = "smart";
-        approvals.smart_policy = ''
-          Allow /run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ${config.home.homeDirectory}/Dropbox/Projects/Denix#* so the agent can loop a failing eval. Never pass --sudo.
-          Allow nixos-rebuild boot after a successful test when the Denix module goal is achieved. There is no set-changes phrase.
-          Allow nixos-rebuild switch only on the Sunday timer, or when the user said update this turn. Not nix flake update.
-          Allow git push when the user said push this turn, or local time is 19:00-07:00 SAST and the push is work finished this session. Never --force.
-          Deny git push --force, git reset --hard, and any write outside ${config.home.homeDirectory}/Dropbox/Projects/Denix.
-        '';
-      };
-      environment = {
-        API_SERVER_ENABLED = "true";
-        API_SERVER_HOST = "127.0.0.1";
-        API_SERVER_PORT = toString apiPort;
-        # hermes_cli.managed_scope.get_managed_dir(): read every call, no
-        # caching at import, so one env var covers every multiplexed profile
-        # this gateway process serves.
-        HERMES_MANAGED_DIR = "${managedScope}";
-      };
-      environmentFiles = [ secretsEnv ];
-    };
-
-    systemd.user.services.hermes-proxy = {
-      Unit = {
-        Description = "Hermes xAI subscription proxy";
-        After = [ "hermes-agent.service" ];
-      };
-      Service = {
-        ExecStart = "${hermesPkg}/bin/hermes proxy start --provider xai --host 127.0.0.1 --port ${toString proxyPort}";
-        Restart = "on-failure";
-        RestartSec = "5s";
-        Environment = [ "HERMES_HOME=${hermesHome}" ];
-        WorkingDirectory = hermesHome;
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-
-    systemd.user.services.hermes-dashboard = {
-      Unit = {
-        Description = "Hermes Web Dashboard";
-        After = [ "hermes-agent.service" ];
-      };
-      Service = {
-        ExecStart = "${hermesPkg}/bin/hermes dashboard --no-open --host 127.0.0.1 --port ${toString dashPort}";
-        Restart = "on-failure";
-        RestartSec = "5s";
-        Environment = [ "HERMES_HOME=${hermesHome}" ];
-        WorkingDirectory = hermesHome;
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-
-    systemd.user.services.limpmode-on = mkLimpService "on";
-    systemd.user.services.limpmode-off = mkLimpService "off";
-    systemd.user.timers.limpmode-on = {
-      Unit.Description = "Limp mode on at 19:00 SAST";
-      Timer = {
-        OnCalendar = "*-*-* 19:00:00 Africa/Johannesburg";
-        Persistent = false;
-        Unit = "limpmode-on.service";
-      };
-      Install.WantedBy = [ "timers.target" ];
-    };
-    systemd.user.timers.limpmode-off = {
-      Unit.Description = "Limp mode off at 07:00 SAST";
-      Timer = {
-        OnCalendar = "*-*-* 07:00:00 Africa/Johannesburg";
-        Persistent = false;
-        Unit = "limpmode-off.service";
-      };
-      Install.WantedBy = [ "timers.target" ];
-    };
-
-    home.activation.hermesDirs = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      mkdir -p ${lib.escapeShellArg hermesHome}
-      if [ ! -f ${lib.escapeShellArg secretsEnv} ]; then
-        umask 077
-        printf '%s\n' '# API_SERVER_KEY=replace-me' > ${lib.escapeShellArg secretsEnv}
-      fi
-      # Seed Catppuccin into every profile home. CLI skins and dashboard themes
-      # resolve from the active profile's HERMES_HOME, not only the root tree.
-      skinSrc=${lib.escapeShellArg hermesHome}/skins/catppuccin-mocha.yaml
-      dashSrc=${lib.escapeShellArg hermesHome}/dashboard-themes/catppuccin-mocha.yaml
-      if [ -d ${lib.escapeShellArg hermesHome}/profiles ]; then
-        for profile in ${lib.escapeShellArg hermesHome}/profiles/*; do
-          [ -d "$profile" ] || continue
-          mkdir -p "$profile/skins" "$profile/dashboard-themes"
-          if [ -f "$skinSrc" ]; then
-            cp -f "$skinSrc" "$profile/skins/catppuccin-mocha.yaml"
-          fi
-          if [ -f "$dashSrc" ]; then
-            cp -f "$dashSrc" "$profile/dashboard-themes/catppuccin-mocha.yaml"
-          fi
-        done
-      fi
-    '';
-  };
 }
-

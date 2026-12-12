@@ -11,110 +11,118 @@
   # with the flake evaluated as rebb, once that generation is current.
   # nix-collect-garbage only deletes profile links + unreferenced store paths.
   # Boot menu files on the ESP stay until switch-to-configuration boot.
-  # denix-gc lives in lanSsh. It does not nix-env --set a new generation.
-  flake.nixosModules.hermesRebuild = { pkgs, ... }:
-  let
-    denixRebuild = pkgs.writeShellApplication {
-      name = "denix-rebuild";
-      runtimeInputs = [
-        pkgs.coreutils
-        pkgs.nix
-        pkgs.nixos-rebuild
-        pkgs.systemd
-        pkgs.util-linux
-      ];
-      text = ''
-        if [ "$#" -ne 1 ]; then
-          echo "usage: denix-rebuild {test|boot|switch}" >&2
-          exit 1
-        fi
-
-        action=$1
-        case "$action" in
-          test|boot|switch) ;;
-          *)
+  # denix-gc lives in denixWeeklySwitch (core); its sudo rule lives in lanSsh. It does not nix-env --set a new generation.
+  flake.nixosModules.hermesRebuild =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      user = config.denix.user;
+      flake = config.denix.flakePath;
+      denixRebuild = pkgs.writeShellApplication {
+        name = "denix-rebuild";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.nix
+          pkgs.nixos-rebuild
+          pkgs.systemd
+          pkgs.util-linux
+        ];
+        text = ''
+          if [ "$#" -ne 1 ]; then
             echo "usage: denix-rebuild {test|boot|switch}" >&2
             exit 1
-            ;;
-        esac
+          fi
 
-        if [ "$(id -u)" -ne 0 ]; then
-          echo "denix-rebuild must run as root: sudo /run/current-system/sw/bin/denix-rebuild $action" >&2
-          exit 1
-        fi
+          action=$1
+          case "$action" in
+            test|boot|switch) ;;
+            *)
+              echo "usage: denix-rebuild {test|boot|switch}" >&2
+              exit 1
+              ;;
+          esac
 
-        if [ "''${SUDO_USER:-}" != "rebb" ]; then
-          echo "denix-rebuild is only for rebb via sudo" >&2
-          exit 1
-        fi
-
-        host=$(tr -d '[:space:]' </etc/hostname)
-        case "$host" in
-          Aurelius) attr=Aurelius ;;
-          Unison) attr=Unison ;;
-          default) attr=Default ;;
-          *)
-            echo "denix-rebuild: unknown hostname $host" >&2
+          if [ "$(id -u)" -ne 0 ]; then
+            echo "denix-rebuild must run as root: sudo /run/current-system/sw/bin/denix-rebuild $action" >&2
             exit 1
-            ;;
-        esac
+          fi
 
-        flake=/home/rebb/Dropbox/Projects/Denix
-        if [ ! -d "$flake" ]; then
-          echo "denix-rebuild: missing flake $flake" >&2
-          exit 1
-        fi
+          if [ "''${SUDO_USER:-}" != ${lib.escapeShellArg user} ]; then
+            echo "denix-rebuild is only for ${user} via sudo" >&2
+            exit 1
+          fi
 
-        workdir=$(mktemp -d /tmp/denix-rebuild.XXXXXX)
-        trap 'rm -rf "$workdir"' EXIT
-        chown "''${SUDO_UID}:''${SUDO_GID}" "$workdir"
+          host=$(tr -d '[:space:]' </etc/hostname)
+          case "$host" in
+            "")
+              echo "denix-rebuild: empty /etc/hostname" >&2
+              exit 1
+              ;;
+            default) attr=Default ;;
+            *) attr=$host ;;
+          esac
 
-        (
-          cd "$workdir"
-          runuser -u rebb -- env HOME=/home/rebb USER=rebb LOGNAME=rebb PATH="$PATH" \
-            nixos-rebuild build --flake "$flake#$attr" \
-            --override-input hermes-agent github:NousResearch/hermes-agent
-        )
+          flake=${lib.escapeShellArg flake}
+          if [ ! -d "$flake" ]; then
+            echo "denix-rebuild: missing flake $flake" >&2
+            exit 1
+          fi
 
-        result=$(readlink -f "$workdir/result")
-        if [ ! -x "$result/bin/switch-to-configuration" ]; then
-          echo "denix-rebuild: no switch-to-configuration in $result" >&2
-          exit 1
-        fi
+          workdir=$(mktemp -d /tmp/denix-rebuild.XXXXXX)
+          trap 'rm -rf "$workdir"' EXIT
+          chown "''${SUDO_UID}:''${SUDO_GID}" "$workdir"
 
-        if [ "$action" = boot ] || [ "$action" = switch ]; then
-          nix-env -p /nix/var/nix/profiles/system --set "$result"
-        fi
+          (
+            cd "$workdir"
+            runuser -u ${lib.escapeShellArg user} -- env HOME=${lib.escapeShellArg "/home/${user}"} USER=${lib.escapeShellArg user} LOGNAME=${lib.escapeShellArg user} PATH="$PATH" \
+              nixos-rebuild build --flake "$flake#$attr" \
+              --override-input hermes-agent github:NousResearch/hermes-agent
+          )
 
-        export NIXOS_INSTALL_BOOTLOADER=0
-        systemd-run \
-          -E LOCALE_ARCHIVE \
-          -E NIXOS_INSTALL_BOOTLOADER \
-          --collect \
-          --no-ask-password \
-          --pipe \
-          --wait \
-          --service-type=exec \
-          --unit="denix-rebuild-$action-$$" \
-          "$result/bin/switch-to-configuration" "$action"
-      '';
+          result=$(readlink -f "$workdir/result")
+          if [ ! -x "$result/bin/switch-to-configuration" ]; then
+            echo "denix-rebuild: no switch-to-configuration in $result" >&2
+            exit 1
+          fi
+
+          if [ "$action" = boot ] || [ "$action" = switch ]; then
+            nix-env -p /nix/var/nix/profiles/system --set "$result"
+          fi
+
+          export NIXOS_INSTALL_BOOTLOADER=0
+          systemd-run \
+            -E LOCALE_ARCHIVE \
+            -E NIXOS_INSTALL_BOOTLOADER \
+            --collect \
+            --no-ask-password \
+            --pipe \
+            --wait \
+            --service-type=exec \
+            --unit="denix-rebuild-$action-$$" \
+            "$result/bin/switch-to-configuration" "$action"
+        '';
+      };
+    in
+    {
+      environment.systemPackages = [ denixRebuild ];
+      security.sudo.extraRules = [
+        {
+          users = [ user ];
+          commands = [
+            {
+              command = "/run/current-system/sw/bin/nixos-rebuild";
+              options = [ "NOPASSWD" ];
+            }
+            {
+              command = "/run/current-system/sw/bin/denix-rebuild";
+              options = [ "NOPASSWD" ];
+            }
+          ];
+        }
+      ];
     };
-  in {
-    environment.systemPackages = [ denixRebuild ];
-    security.sudo.extraRules = [
-      {
-        users = [ "rebb" ];
-        commands = [
-          {
-            command = "/run/current-system/sw/bin/nixos-rebuild";
-            options = [ "NOPASSWD" ];
-          }
-          {
-            command = "/run/current-system/sw/bin/denix-rebuild";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-    ];
-  };
 }
