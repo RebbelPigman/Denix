@@ -13,6 +13,20 @@
       };
     };
 
+    # Login shell stays bash (users.defaultUserShell): console, scripts,
+    # `ssh host cmd`, scp/rsync. An interactive SSH session hands off to
+    # fish if it is on PATH, else stays in bash. Kitty runs fish itself
+    # (catfish), so it never goes through this. A `bash` typed inside
+    # fish has fish as parent and is left alone.
+    programs.fish.enable = true;
+    programs.bash.interactiveShellInit = ''
+      if [[ -n $SSH_TTY && -z $BASH_EXECUTION_STRING ]] &&
+        [[ $(ps -o comm= -p $PPID) != fish ]] &&
+        command -v fish >/dev/null; then
+        shopt -q login_shell && exec fish --login || exec fish
+      fi
+    '';
+
     services.avahi = {
       enable = true;
       nssmdns4 = true;
