@@ -1,4 +1,10 @@
-{ self, inputs, lib, ... }: {
+{
+  self,
+  inputs,
+  lib,
+  ...
+}:
+{
 
   flake.homeConfigurations.rebbUnison = inputs.home-manager.lib.homeManagerConfiguration {
     pkgs = import inputs.nixpkgs {
@@ -20,24 +26,32 @@
     ];
   };
 
-  flake.homeModules.unisonHome = { pkgs, inputs, lib, ... }: {
-    imports = [
-      self.homeModules.catfish
-      self.homeModules.hermes
-      self.homeModules.jupyter
-      self.homeModules.lanSshClient
-    ];
+  flake.homeModules.unisonHome =
+    {
+      pkgs,
+      inputs,
+      lib,
+      ...
+    }:
+    {
+      imports = [
+        self.homeModules.catfish
+        self.homeModules.hermes
+        self.homeModules.jupyter
+        self.homeModules.lanSshClient
+      ];
 
-    # Preserve Unison's github identity path when HM owns ~/.ssh/config.
-    programs.ssh.settings."github.com" = {
-      HostName = "github.com";
-      User = "git";
-      IdentityFile = "~/.ssh/id_ed25519_github";
-      IdentitiesOnly = true;
+      # Preserve Unison's github identity path when HM owns ~/.ssh/config.
+      programs.ssh.settings."github.com" = {
+        HostName = "github.com";
+        User = "git";
+        IdentityFile = "~/.ssh/id_ed25519_github";
+        IdentitiesOnly = true;
+      };
+
+      programs.bash.enable = true;
+      home = {
+        stateVersion = "26.05";
+      };
     };
-
-    programs.bash.enable = true;
-    home = { stateVersion = "26.05";};
-  };
 }
-

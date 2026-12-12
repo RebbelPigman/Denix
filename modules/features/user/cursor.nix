@@ -15,42 +15,45 @@
     home.packages = [
       (pkgs.vscode-with-extensions.override {
         vscode = pkgs.code-cursor.override { commandLineArgs = "--classic"; };
-        vscodeExtensions = pkgs.vscode-utils.extensionsFromVscodeMarketplace [
-          {
-            name = "catppuccin-vsc";
-            publisher = "Catppuccin";
-            version = "3.19.0";
-            sha256 = "sha256-6/NHZkg37b6RyZIP89FMltSii+7sC5UTfHYFgyYyl4A=";
-          }
-          {
-            name = "google-antigravity";
-            publisher = "Google";
-            version = "1.14.0";
-            sha256 = "sha256-8B2vzI1/zx6PIxeN0N5/F4xbFIXDMczYfgP+ubfqDaE=";
-          }
-          {
-            name = "vim";
-            publisher = "vscodevim";
-            version = "1.33.1";
-            sha256 = "sha256-P8uhtQ5+mMsBlpqIVCw3ewj+ky0IFK4b62SbVnFM1I8=";
-          }
-        ] ++ [
-          (pkgs.vscode-utils.buildVscodeMarketplaceExtension {
-            mktplcRef = {
-              name = "remote-ssh";
-              publisher = "anysphere";
-              version = "1.1.19";
-            };
-            vsix = pkgs.fetchurl {
-              name = "anysphere-remote-ssh-1.1.19.vsix";
-              url = "https://marketplace.cursorapi.com/downloads/production/extensions/73a45d83-83c7-4b22-bebf-c9130b0ab3f3/1.1.19/Microsoft.VisualStudio.Services.VSIXPackage";
-              hash = "sha256-Xle5lqwoB6gXfKxYf6fprNwEJmL2sSwEvB2Dheok3L4=";
-            };
-          })
-        ] ++ [
-          # Claude Code (anthropic.claude-code) from the nixpkgs set.
-          pkgs.vscode-extensions.anthropic.claude-code
-        ];
+        vscodeExtensions =
+          pkgs.vscode-utils.extensionsFromVscodeMarketplace [
+            {
+              name = "catppuccin-vsc";
+              publisher = "Catppuccin";
+              version = "3.19.0";
+              sha256 = "sha256-6/NHZkg37b6RyZIP89FMltSii+7sC5UTfHYFgyYyl4A=";
+            }
+            {
+              name = "google-antigravity";
+              publisher = "Google";
+              version = "1.14.0";
+              sha256 = "sha256-8B2vzI1/zx6PIxeN0N5/F4xbFIXDMczYfgP+ubfqDaE=";
+            }
+            {
+              name = "vim";
+              publisher = "vscodevim";
+              version = "1.33.1";
+              sha256 = "sha256-P8uhtQ5+mMsBlpqIVCw3ewj+ky0IFK4b62SbVnFM1I8=";
+            }
+          ]
+          ++ [
+            (pkgs.vscode-utils.buildVscodeMarketplaceExtension {
+              mktplcRef = {
+                name = "remote-ssh";
+                publisher = "anysphere";
+                version = "1.1.19";
+              };
+              vsix = pkgs.fetchurl {
+                name = "anysphere-remote-ssh-1.1.19.vsix";
+                url = "https://marketplace.cursorapi.com/downloads/production/extensions/73a45d83-83c7-4b22-bebf-c9130b0ab3f3/1.1.19/Microsoft.VisualStudio.Services.VSIXPackage";
+                hash = "sha256-Xle5lqwoB6gXfKxYf6fprNwEJmL2sSwEvB2Dheok3L4=";
+              };
+            })
+          ]
+          ++ [
+            # Claude Code (anthropic.claude-code) from the nixpkgs set.
+            pkgs.vscode-extensions.anthropic.claude-code
+          ];
       })
     ];
 

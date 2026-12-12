@@ -1,4 +1,10 @@
-{ self, inputs, lib, ... }: {
+{
+  self,
+  inputs,
+  lib,
+  ...
+}:
+{
 
   flake.homeConfigurations.rebbAcetus = inputs.home-manager.lib.homeManagerConfiguration {
     pkgs = import inputs.nixpkgs {
@@ -20,15 +26,24 @@
     ];
   };
 
-  flake.homeModules.acetusHome = { pkgs, inputs, lib, ... }: {
-    imports = [
-      self.homeModules.lanSshClient
-    ];
+  flake.homeModules.acetusHome =
+    {
+      pkgs,
+      inputs,
+      lib,
+      ...
+    }:
+    {
+      imports = [
+        self.homeModules.lanSshClient
+      ];
 
-    # Open item: no github.com IdentityFile set here. Once HM owns
-    # ~/.ssh/config on this host, a non-default github key path must be
-    # added or git SSH over that remote loses its key.
+      # Open item: no github.com IdentityFile set here. Once HM owns
+      # ~/.ssh/config on this host, a non-default github key path must be
+      # added or git SSH over that remote loses its key.
 
-    home = { stateVersion = "25.11"; };
-  };
+      home = {
+        stateVersion = "25.11";
+      };
+    };
 }

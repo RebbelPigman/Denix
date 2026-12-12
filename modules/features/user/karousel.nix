@@ -12,8 +12,14 @@
 
       shortcuts.kwin = {
         karousel-column-move-end = "Meta+Ctrl+Shift+End";
-        karousel-column-move-left = [ "Meta+Ctrl+H" "Meta+Ctrl+Left" ];
-        karousel-column-move-right = [ "Meta+Ctrl+L" "Meta+Ctrl+Right" ];
+        karousel-column-move-left = [
+          "Meta+Ctrl+H"
+          "Meta+Ctrl+Left"
+        ];
+        karousel-column-move-right = [
+          "Meta+Ctrl+L"
+          "Meta+Ctrl+Right"
+        ];
         karousel-column-move-start = "Meta+Ctrl+Shift+Home";
         karousel-column-move-to-column-1 = "Meta+Ctrl+Shift+1";
         karousel-column-move-to-column-2 = "Meta+Ctrl+Shift+2";
@@ -36,16 +42,28 @@
         karousel-column-move-to-desktop-10 = "Meta+Ctrl+Shift+F10";
         karousel-column-move-to-desktop-11 = "Meta+Ctrl+Shift+F11";
         karousel-column-move-to-desktop-12 = "Meta+Ctrl+Shift+F12";
-        karousel-column-move-to-next-desktop = [ "Meta+Ctrl+J" "Meta+Ctrl+Down" ];
-        karousel-column-move-to-previous-desktop = [ "Meta+Ctrl+K" "Meta+Ctrl+Up" ];
+        karousel-column-move-to-next-desktop = [
+          "Meta+Ctrl+J"
+          "Meta+Ctrl+Down"
+        ];
+        karousel-column-move-to-previous-desktop = [
+          "Meta+Ctrl+K"
+          "Meta+Ctrl+Up"
+        ];
         karousel-column-toggle-stacked = "Meta+X";
         karousel-column-width-decrease = "Meta+-";
         karousel-column-width-increase = "Meta+Ctrl++";
         karousel-columns-squeeze-right = "Meta+Ctrl+D";
         karousel-cycle-preset-widths = "Meta+=";
         karousel-focus-end = "Meta+End";
-        karousel-focus-left = [ "Meta+H" "Meta+Left" ];
-        karousel-focus-right = [ "Meta+L" "Meta+Right" ];
+        karousel-focus-left = [
+          "Meta+H"
+          "Meta+Left"
+        ];
+        karousel-focus-right = [
+          "Meta+L"
+          "Meta+Right"
+        ];
         karousel-focus-start = "Meta+Home";
         karousel-grid-scroll-end = "Meta+Alt+End";
         karousel-grid-scroll-focused = "Meta+C";

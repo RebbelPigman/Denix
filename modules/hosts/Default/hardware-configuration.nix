@@ -1,7 +1,21 @@
-{ self, inputs, ... }: {
+{ self, inputs, ... }:
+{
+  flake.nixosModules.defaultHardware =
+    {
+      config,
+      lib,
+      pkgs,
+      modulesPath,
+      ...
+    }:
+    {
+      # Placeholder root filesystem so `nix flake check` evaluates this template.
+      # Replace with real `nixos-generate-config` output before installing.
+      fileSystems."/" = {
+        device = "/dev/disk/by-label/nixos";
+        fsType = "ext4";
+      };
 
-  flake.nixosModules.defaultHardware = { config, lib, pkgs, modulesPath, ... }: {
-    # Paste filesystem / initrd here. hostPlatform is the minimum so the attr evaluates.
-    nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
-  };
+      nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+    };
 }
