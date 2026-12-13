@@ -47,61 +47,23 @@
   flake.homeModules.hermesRemoteWebui =
     {
       pkgs,
-      lib,
       config,
       ...
     }:
     let
       dashPort = 9119;
-      quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
-      waitForPort = port: ''
-        i=0
-        while [ "$i" -lt 50 ]; do
-          if (echo >/dev/tcp/127.0.0.1/${toString port}) >/dev/null 2>&1; then
-            break
-          fi
-          i=$((i + 1))
-          sleep 0.2
-        done
-      '';
-      hermesRemoteDesktop = pkgs.writeShellApplication {
-        name = "hermes-remote-dashboard";
-        runtimeInputs = [
-          pkgs.systemd
-          pkgs.coreutils
-        ];
-        text = ''
-          systemctl --user start hermes-webui-tunnel.service || true
-          ${waitForPort dashPort}
-          exec ${quteApp} hermes-remote http://127.0.0.1:${toString dashPort}
-        '';
-      };
-      hermesIcon = pkgs.writeText "hermes-remote.svg" ''
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-          <rect width="64" height="64" rx="12" fill="#1B1B2F"/>
-          <path d="M16 44 L32 12 L48 44" fill="none" stroke="#C9A227" stroke-width="4" stroke-linejoin="round"/>
-          <circle cx="32" cy="48" r="5" fill="#C9A227"/>
-        </svg>
-      '';
     in
     {
-      home.packages = [ hermesRemoteDesktop ];
-
-      xdg.dataFile."icons/hicolor/scalable/apps/hermes-remote.svg".source = hermesIcon;
-
-      xdg.desktopEntries.hermes-remote = {
-        name = "Hermes (Unison)";
-        genericName = "Agent";
-        comment = "Unison Hermes dashboard via SSH tunnel";
-        exec = lib.getExe hermesRemoteDesktop;
-        icon = "hermes-remote";
-        terminal = false;
-        categories = [
-          "Development"
-          "Network"
-        ];
-        startupNotify = true;
-      };
+      imports = [
+        (self.lib.mkHermesDashboard {
+          binName = "hermes-remote-dashboard";
+          appName = "hermes-remote";
+          desktopName = "Hermes (Unison)";
+          comment = "Unison Hermes dashboard via SSH tunnel";
+          unit = "hermes-webui-tunnel.service";
+          port = dashPort;
+        })
+      ];
 
       systemd.user.services.hermes-webui-tunnel = {
         Unit = {

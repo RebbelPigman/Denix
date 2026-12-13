@@ -2,6 +2,8 @@
   flake.nixosModules.yazi =
     { pkgs, lib, ... }:
     let
+      c = self.lib.theme.colors;
+      raw = self.lib.theme.raw;
       system = pkgs.stdenv.hostPlatform.system;
       myQutebrowser = self.packages.${system}.myQutebrowser;
       yaziFlavors = pkgs.fetchFromGitHub {
@@ -32,14 +34,14 @@
 
       environment.etc.imv_config.text = ''
         [options]
-        background = 1e1e2e
+        background = ${raw.base}
       '';
 
       environment.etc."mpv/mpv.conf".text = ''
-        background-color='#1e1e2e'
-        osd-color='#cdd6f4'
-        osd-border-color='#1e1e2e'
-        osd-shadow-color='#181825'
+        background-color='${c.base}'
+        osd-color='${c.text}'
+        osd-border-color='${c.base}'
+        osd-shadow-color='${c.mantle}'
       '';
 
       environment.sessionVariables = {

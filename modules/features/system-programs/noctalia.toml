@@ -1,0 +1,504 @@
+# Noctalia v5 configuration (converted from v4 noctalia.json).
+# Theme values (shell.font_family, wallpaper.fill_color) and NixOS logo paths
+# (widget.control-center.custom_image, dock.launcher_custom_image) are injected
+# by noctalia.nix from flake.lib.theme and pkgs.nixos-icons.
+
+[accessibility]
+font_scale = 1.0
+high_contrast = false
+ui_scale = 1.0
+
+[audio]
+colorize_icons = false
+enable_notification_sounds = false
+enable_overdrive = false
+enable_power_sounds = false
+enable_screenshot_sounds = false
+enable_sounds = false
+enable_volume_sounds = false
+sound_volume = 0.5
+spectrum_frame_rate = 30
+
+[backdrop]
+blur_intensity = 0.4
+enabled = true
+tint_intensity = 0.6
+
+[bar]
+order = ["default"]
+
+[bar.default]
+auto_hide = false
+auto_hide_delay_ms = 1000
+background_opacity = 0.93
+border_width = 0.0
+capsule = false
+capsule_opacity = 1.0
+center = ["clock"]
+compositor_blur = true
+concave_edge_corners = true
+enabled = true
+end = [
+  "media",
+  "tray",
+  "notifications",
+  "network",
+  "bluetooth",
+  "volume",
+  "brightness",
+  "battery",
+  "control-center",
+]
+font_scale = 1.0
+margin_edge = 0
+margin_ends = 0
+padding = 8
+position = "right"
+radius = 18
+reserve_space = true
+scale = 1.0
+shadow = true
+show_on_workspace_switch = true
+show_tooltip = true
+smart_auto_hide = false
+start = [
+  "workspaces",
+  "cpu",
+  "temp",
+  "ram",
+  "network_rx",
+  "network_tx",
+]
+thickness = 40
+widget_spacing = 6
+
+[bar.default.dead_zone]
+click_through = false
+
+[bar.default.dead_zone.actions]
+right = "panel-toggle control-center"
+
+[battery]
+warning_threshold = 20
+
+[bluetooth]
+connect_when_enabled = true
+connection_notifications = false
+
+[brightness]
+enable_ddcutil = false
+ignore_mmids = []
+minimum_brightness = 0.05
+sync_all_monitors = false
+
+[control_center]
+hidden_tabs = []
+show_avatar_border = true
+show_session_button = true
+show_shortcut_labels = true
+sidebar = "compact"
+sidebar_section = "compact"
+
+[control_center.calendar]
+show_events_card = true
+show_week_numbers = false
+
+[control_center.media]
+show_visualizer = true
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "wallpaper"
+
+[[control_center.shortcuts]]
+type = "notification"
+
+[[control_center.shortcuts]]
+type = "power_profile"
+
+[[control_center.shortcuts]]
+type = "caffeine"
+
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[desktop_widgets]
+enabled = false
+
+[dock]
+active_monitor_only = true
+auto_hide = true
+background_opacity = 1.0
+colorize_icons = false
+compositor_blur = true
+concave_edge_corners = true
+enabled = true
+inactive_opacity = 0.6
+launcher_custom_image_colorize = false
+launcher_position = "end"
+margin_edge = 0
+pinned = []
+position = "left"
+reserve_space = false
+show_dots = true
+show_running = true
+
+[idle]
+behavior_order = ["screen-off", "lock", "lock-and-suspend"]
+pre_action_fade_seconds = 5.0
+
+[idle.behavior.lock]
+action = "lock"
+enabled = false
+timeout = 660.0
+
+[idle.behavior.lock-and-suspend]
+action = "lock_and_suspend"
+enabled = false
+timeout = 1800.0
+
+[idle.behavior.screen-off]
+action = "screen_off"
+enabled = false
+timeout = 600.0
+
+[location]
+address = "Witbank"
+auto_locate = false
+custom_schedule = false
+
+[lockscreen]
+blur_intensity = 0.0
+enabled = true
+fingerprint = false
+lock_before_suspend = true
+monitors = []
+tint_intensity = 0.0
+
+[nightlight]
+enabled = false
+force = false
+temperature_day = 6500
+temperature_night = 4000
+
+[notification]
+background_opacity = 1.0
+collapse_on_dismiss = true
+enable_daemon = true
+keep_dismissed_in_history = true
+layer = "overlay"
+monitors = ["eDP-1"]
+position = "bottom_right"
+
+[osd]
+background_opacity = 1.0
+enabled = true
+hide_delay_ms = 2000
+monitors = []
+position = "top_right"
+
+[osd.kinds]
+bluetooth = false
+brightness = true
+caffeine = false
+custom = true
+dnd = false
+keyboard_backlight = false
+keyboard_layout = true
+lock_keys = false
+media = false
+media_volume = false
+nightlight = false
+power_profile = false
+privacy = false
+volume = true
+volume_input = true
+volume_output = true
+wifi = false
+
+[plugins]
+auto_update = "all"
+
+[shell]
+avatar_path = "~/.face"
+card_borders = false
+clipboard_auto_paste = "off"
+clipboard_enabled = false
+corner_radius_scale = 1.0
+setup_wizard_enabled = false
+telemetry_enabled = false
+time_format = "{:%H:%M}"
+
+[shell.animation]
+enabled = true
+speed = 1.0
+
+[shell.launcher]
+app_grid = true
+auto_paste = "off"
+categories = true
+compact = false
+ignore_mouse = false
+pinned = [
+  "chromium-browser",
+  "google-chrome",
+  "brave-browser",
+  "kitty",
+  "obsidian",
+  "org.prismlauncher.PrismLauncher",
+  "steam",
+  "vesktop",
+  "qalculate-gtk",
+  "org.gnome.Nautilus",
+]
+sort_by_usage = true
+track_usage = true
+
+[shell.mpris]
+blacklist = []
+
+[shell.panel]
+control_center_placement = "attached"
+launcher_placement = "floating"
+launcher_position = "bottom_left"
+open_near_click_control_center = true
+session_placement = "floating"
+session_position = "center"
+shadow = true
+transparency_mode = "soft"
+wallpaper_placement = "attached"
+wallpaper_show_names = true
+
+[shell.screen_corners]
+enabled = false
+
+[shell.session]
+grid = false
+show_shortcuts = true
+
+[[shell.session.actions]]
+action = "lock"
+countdown_seconds = 10.0
+enabled = true
+shortcut = "1"
+variant = "default"
+
+[[shell.session.actions]]
+action = "lock_and_suspend"
+countdown_seconds = 10.0
+enabled = true
+shortcut = "2"
+variant = "default"
+
+[[shell.session.actions]]
+action = "command"
+command = "systemctl hibernate"
+countdown_seconds = 10.0
+enabled = true
+label = "Hibernate"
+shortcut = "3"
+variant = "default"
+
+[[shell.session.actions]]
+action = "reboot"
+countdown_seconds = 10.0
+enabled = true
+shortcut = "4"
+variant = "default"
+
+[[shell.session.actions]]
+action = "logout"
+countdown_seconds = 10.0
+enabled = true
+shortcut = "5"
+variant = "default"
+
+[[shell.session.actions]]
+action = "shutdown"
+countdown_seconds = 10.0
+enabled = true
+shortcut = "6"
+variant = "destructive"
+
+[[shell.session.actions]]
+action = "reboot_uefi"
+countdown_seconds = 10.0
+enabled = true
+shortcut = "7"
+variant = "default"
+
+[shell.shadow]
+direction = "down_right"
+
+[system.monitor]
+cpu_temp_activity_threshold = 80.0
+cpu_temp_critical_threshold = 90.0
+cpu_usage_activity_threshold = 80.0
+cpu_usage_critical_threshold = 90.0
+disk_used_pct_activity_threshold = 80.0
+disk_used_pct_critical_threshold = 90.0
+enabled = true
+gpu_temp_activity_threshold = 80.0
+gpu_temp_critical_threshold = 90.0
+gpu_usage_activity_threshold = 80.0
+gpu_usage_critical_threshold = 90.0
+ram_pct_activity_threshold = 80.0
+ram_pct_critical_threshold = 90.0
+swap_pct_activity_threshold = 80.0
+swap_pct_critical_threshold = 90.0
+
+[theme]
+builtin = "Catppuccin"
+mode = "dark"
+shell_mode = "follow"
+source = "builtin"
+sync_color_scheme = true
+
+[theme.templates]
+builtin_ids = ["gtk3", "gtk4", "qt", "kcolorscheme"]
+enable_builtin_templates = true
+enable_community_templates = false
+
+[wallpaper]
+directory = "~/Dropbox/Wallpapers"
+edge_smoothness = 0.05
+enabled = true
+fill_mode = "crop"
+per_monitor_directories = false
+transition = ["fade", "disc", "stripes", "wipe", "pixel", "honeycomb"]
+transition_duration = 1500.0
+transition_on_startup = true
+
+[wallpaper.automation]
+enabled = true
+interval_seconds = 1800
+order = "random"
+
+[weather]
+effects = true
+enabled = true
+unit = "metric"
+
+[widget.battery]
+device = "auto"
+display_mode = "glyph"
+hide_when_full = false
+hide_when_plugged = false
+peek = true
+show_label = true
+type = "battery"
+
+[widget.bluetooth]
+color = "primary"
+icon_color = "primary"
+peek = true
+show_label = true
+type = "bluetooth"
+
+[widget.brightness]
+color = "primary"
+icon_color = "primary"
+peek = true
+show_label = true
+type = "brightness"
+
+[widget.clock]
+color = "tertiary"
+format = "{:%m/%d %A %H:%M}"
+tooltip_format = "{:%e %B %Y}"
+type = "clock"
+vertical_format = "{:%m\n%d\n%a\n%H\n%M}"
+
+[widget.control-center]
+custom_image_colorize = false
+icon_color = "tertiary"
+type = "control-center"
+
+[widget.cpu]
+icon_color = "primary"
+show_cpu_cores = true
+stat = "cpu_usage"
+type = "sysmon"
+visualization = "gauge"
+
+[widget.media]
+artist_first = true
+color = "primary"
+hide_album_art = true
+hide_when_idle = false
+hide_when_no_media = true
+max_length = 145
+show_progress = true
+title_scroll = "on_hover"
+type = "media"
+
+[widget.network]
+color = "primary"
+icon_color = "primary"
+peek = true
+show_label = true
+type = "network"
+
+[widget.network_rx]
+icon_color = "primary"
+network_speed_compact = true
+stat = "net_rx"
+type = "sysmon"
+
+[widget.network_tx]
+icon_color = "primary"
+network_speed_compact = true
+stat = "net_tx"
+type = "sysmon"
+
+[widget.notifications]
+hide_when_no_unread = false
+icon_color = "primary"
+type = "notifications"
+
+[widget.ram]
+icon_color = "primary"
+stat = "ram_used"
+type = "sysmon"
+
+[widget.temp]
+icon_color = "primary"
+stat = "cpu_temp"
+type = "sysmon"
+
+[widget.tray]
+colorize_icons = false
+drawer = true
+hidden = []
+hide_passive = false
+pinned = []
+type = "tray"
+
+[widget.volume]
+color = "primary"
+icon_color = "primary"
+peek = true
+show_label = true
+type = "volume"
+
+[widget.volume.actions]
+middle = "exec sh -c 'pwvucontrol || pavucontrol'"
+
+[widget.workspaces]
+colorize_icons = false
+empty_color = "surface_container_highest"
+focused_color = "secondary"
+focused_output_only = false
+font_weight = 600
+hide_when_empty = false
+labels_only_when_occupied = true
+max_label_chars = 1
+occupied_color = "primary"
+pill_scale = 0.5
+show_labels = false
+type = "workspaces"

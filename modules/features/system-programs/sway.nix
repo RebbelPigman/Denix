@@ -16,37 +16,38 @@
       polkitAgent = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
       pamInit = "${pkgs.kdePackages.kwallet-pam}/libexec/pam_kwallet_init";
       swaymsg = "${pkgs.sway}/bin/swaymsg";
+      raw = self.lib.theme.raw;
       swaylockConf = pkgs.writeText "swaylock.config" ''
         ignore-empty-password
-        color=1e1e2e
-        inside-color=1e1e2e
-        inside-clear-color=1e1e2e
-        inside-caps-lock-color=1e1e2e
-        inside-ver-color=1e1e2e
-        inside-wrong-color=1e1e2e
-        key-hl-color=a6e3a1
-        bs-hl-color=f38ba8
-        caps-lock-key-hl-color=fab387
-        caps-lock-bs-hl-color=f38ba8
-        layout-bg-color=1e1e2e
-        layout-border-color=1e1e2e
-        layout-text-color=cdd6f4
-        line-color=1e1e2e
-        line-clear-color=1e1e2e
-        line-caps-lock-color=1e1e2e
-        line-ver-color=1e1e2e
-        line-wrong-color=1e1e2e
-        ring-color=cba6f7
-        ring-clear-color=f9e2af
-        ring-caps-lock-color=fab387
-        ring-ver-color=89b4fa
-        ring-wrong-color=f38ba8
-        separator-color=1e1e2e
-        text-color=cdd6f4
-        text-clear-color=cdd6f4
-        text-caps-lock-color=cdd6f4
-        text-ver-color=cdd6f4
-        text-wrong-color=cdd6f4
+        color=${raw.base}
+        inside-color=${raw.base}
+        inside-clear-color=${raw.base}
+        inside-caps-lock-color=${raw.base}
+        inside-ver-color=${raw.base}
+        inside-wrong-color=${raw.base}
+        key-hl-color=${raw.green}
+        bs-hl-color=${raw.red}
+        caps-lock-key-hl-color=${raw.peach}
+        caps-lock-bs-hl-color=${raw.red}
+        layout-bg-color=${raw.base}
+        layout-border-color=${raw.base}
+        layout-text-color=${raw.text}
+        line-color=${raw.base}
+        line-clear-color=${raw.base}
+        line-caps-lock-color=${raw.base}
+        line-ver-color=${raw.base}
+        line-wrong-color=${raw.base}
+        ring-color=${raw.mauve}
+        ring-clear-color=${raw.yellow}
+        ring-caps-lock-color=${raw.peach}
+        ring-ver-color=${raw.blue}
+        ring-wrong-color=${raw.red}
+        separator-color=${raw.base}
+        text-color=${raw.text}
+        text-clear-color=${raw.text}
+        text-caps-lock-color=${raw.text}
+        text-ver-color=${raw.text}
+        text-wrong-color=${raw.text}
       '';
       plasmaHook = pkgs.writeShellScript "sway-plasma-hook" ''
         # ksecretd owns org.freedesktop.secrets. Do not also start gnome-keyring.
@@ -73,35 +74,31 @@
           waybar
           (writeShellScriptBin "makoctl" ''exec ${mako}/bin/makoctl "$@"'')
         ];
-        extraSessionCommands =
+        extraSessionCommands = ''
+          export QT_QPA_PLATFORM="wayland;xcb"
+          export QT_SCALE_FACTOR=1
+          export QT_AUTO_SCREEN_SCALE_FACTOR=0
+          export GDK_SCALE=1
+          export GDK_DPI_SCALE=1
+          export GTK_USE_PORTAL=1
+          export NIXOS_OZONE_WL=1
+        ''
+        + (
           if plasma then
             ''
               export QT_QPA_PLATFORMTHEME=kde
-              export QT_QPA_PLATFORM="wayland;xcb"
               export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
-              export QT_SCALE_FACTOR=1
-              export QT_AUTO_SCREEN_SCALE_FACTOR=0
-              export GDK_SCALE=1
-              export GDK_DPI_SCALE=1
               export GTK_THEME=Breeze
-              export GTK_USE_PORTAL=1
-              export NIXOS_OZONE_WL=1
               export XCURSOR_THEME=breeze_cursors
               export XCURSOR_SIZE=48
             ''
           else
             ''
               export QT_QPA_PLATFORMTHEME=qt6ct
-              export QT_QPA_PLATFORM="wayland;xcb"
-              export QT_SCALE_FACTOR=1
-              export QT_AUTO_SCREEN_SCALE_FACTOR=0
-              export GDK_SCALE=1
-              export GDK_DPI_SCALE=1
               export GTK_THEME=adw-gtk3-dark
-              export GTK_ICON_THEME=Tela-circle
-              export GTK_USE_PORTAL=1
-              export NIXOS_OZONE_WL=1
-            '';
+              export GTK_ICON_THEME=Tela-circle-dark
+            ''
+        );
       };
 
       # programs.sway reads this path by default when sway gets no -c flag.
@@ -150,7 +147,6 @@
           }
       );
       environment.systemPackages = [
-        pkgs.tela-circle-icon-theme
         (lib.hiPrio (
           pkgs.writeShellScriptBin "swaylock" ''
             exec ${lib.getExe pkgs.swaylock} --config ${swaylockConf} "$@"
@@ -173,17 +169,19 @@
   perSystem =
     { pkgs, lib, ... }:
     let
+      c = self.lib.theme.colors;
+      f = self.lib.theme.fonts;
       kitty = lib.getExe pkgs.kitty;
       myFuzzel = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myFuzzel;
       makoConfig = pkgs.writeText "mako-config" ''
-        font=BlexMono Nerd Font Mono 10
-        background-color=#1e1e23
-        text-color=#cdd6f4
-        border-color=#cba6f7
+        font=${f.mono} 10
+        background-color=${c.base}
+        text-color=${c.text}
+        border-color=${c.mauve}
         border-size=2
         border-radius=0
         icon-border-radius=0
-        progress-color=over #cba6f7
+        progress-color=over ${c.mauve}
         # Apps often send expire=0. Ignore that and use these.
         ignore-timeout=1
         default-timeout=5000
@@ -228,8 +226,8 @@
       sleepBin = "${pkgs.coreutils}/bin/sleep";
       dropboxSvg = pkgs.writeText "dropbox.svg" ''
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-          <rect width="64" height="64" fill="#1e1e23"/>
-          <rect x="1" y="1" width="62" height="62" fill="none" stroke="#cba6f7" stroke-width="2"/>
+          <rect width="64" height="64" fill="${c.base}"/>
+          <rect x="1" y="1" width="62" height="62" fill="none" stroke="${c.mauve}" stroke-width="2"/>
           <g transform="translate(10.5,12) scale(1)" fill="#0061FF">
             <path d="M12.5 0L0 8.1l8.6 6.9L21.5 7zM0 21.9l12.5 8.1L21.5 23l-8.9-6.9zM21.5 23l8.9 7 12.6-8.1-8.6-6.9zM43 8.1L30.4 0 21.5 7l8.9 6.9zM21.6 24.7l-9.1 7.3-3.4-2.2v2.4l12.5 7.5 12.5-7.5v-2.4l-3.4 2.2z"/>
           </g>
@@ -343,40 +341,40 @@
 
       waybarStyle = pkgs.writeText "waybar-style.css" ''
         * {
-          font-family: "BlexMono Nerd Font Mono", "BlexMono Nerd Font", sans-serif;
+          font-family: "${f.mono}", "${f.sans}", sans-serif;
           font-size: 14px;
           min-height: 0;
         }
-        window#waybar { background: #181825; color: #cba6f7; border: none; }
-        tooltip { background: #1e1e2e; color: #cdd6f4; border: 1px solid #cba6f7; }
+        window#waybar { background: ${c.mantle}; color: ${c.mauve}; border: none; }
+        tooltip { background: ${c.base}; color: ${c.text}; border: 1px solid ${c.mauve}; }
         #workspaces, #workspaces button, #workspaces button label {
           font-size: 28px; min-height: 28px; min-width: 28px;
         }
         #workspaces button {
-          padding: 8px 0; margin: 2px 4px; color: #6c7086;
+          padding: 8px 0; margin: 2px 4px; color: ${c.overlay0};
           background: transparent; border: none; border-radius: 8px;
         }
-        #workspaces button.visible { color: #cba6f7; }
+        #workspaces button.visible { color: ${c.mauve}; }
         #workspaces button.focused, #workspaces button.active {
-          color: #181825; background: #cba6f7;
+          color: ${c.mantle}; background: ${c.mauve};
         }
-        #workspaces button.urgent { color: #181825; background: #f38ba8; }
+        #workspaces button.urgent { color: ${c.mantle}; background: ${c.red}; }
         #cpu, #cpu label, #memory, #memory label, #network, #bluetooth, #battery, #custom-notifications { font-size: 28px; }
         #clock { font-size: 14px; }
         #cpu, #cpu label, #memory, #memory label {
           font-size: 28px; min-height: 28px; min-width: 28px;
-          color: #89b4fa; padding: 8px 0; margin: 2px 4px;
+          color: ${c.blue}; padding: 8px 0; margin: 2px 4px;
         }
-        #cpu.green, #cpu.green label, #memory.green, #memory.green label { color: #a6e3a1; }
-        #cpu.yellow, #cpu.yellow label, #memory.yellow, #memory.yellow label { color: #f9e2af; }
-        #cpu.orange, #cpu.orange label, #memory.orange, #memory.orange label { color: #fab387; }
-        #cpu.red, #cpu.red label, #memory.red, #memory.red label { color: #f38ba8; }
+        #cpu.green, #cpu.green label, #memory.green, #memory.green label { color: ${c.green}; }
+        #cpu.yellow, #cpu.yellow label, #memory.yellow, #memory.yellow label { color: ${c.yellow}; }
+        #cpu.orange, #cpu.orange label, #memory.orange, #memory.orange label { color: ${c.peach}; }
+        #cpu.red, #cpu.red label, #memory.red, #memory.red label { color: ${c.red}; }
         #clock, #network, #bluetooth, #battery, #custom-notifications {
-          padding: 8px 0; margin: 2px 4px; color: #cba6f7;
+          padding: 8px 0; margin: 2px 4px; color: ${c.mauve};
         }
-        #network.disconnected, #battery.critical, #bluetooth.off, #bluetooth.disabled { color: #f38ba8; }
-        #custom-notifications.empty { color: #6c7086; }
-        #custom-notifications.unread { color: #f9e2af; }
+        #network.disconnected, #battery.critical, #bluetooth.off, #bluetooth.disabled { color: ${c.red}; }
+        #custom-notifications.empty { color: ${c.overlay0}; }
+        #custom-notifications.unread { color: ${c.yellow}; }
         #custom-dropbox {
           min-width: 36px;
           min-height: 36px;
@@ -386,7 +384,7 @@
           background-size: 32px 32px;
           background-repeat: no-repeat;
           background-position: center;
-          background-color: #1e1e23;
+          background-color: ${c.base};
           border-radius: 0;
         }
       '';
@@ -399,7 +397,7 @@
 
       swayConfig = pkgs.writeText "sway-config" ''
         include /etc/sway/config.d/*
-        font pango:BlexMono Nerd Font Mono 10
+        font pango:${f.mono} 10
         floating_modifier Mod4
         default_border pixel 3
         default_floating_border pixel 3
@@ -408,13 +406,13 @@
         smart_gaps off
         focus_follows_mouse yes
         mouse_warping container
-        output * bg #181825 solid_color
+        output * bg ${c.mantle} solid_color
         set $mod Mod4
         set $term ${kitty}
         set $menu ${myFuzzel}
-        set $bg #181825
-        set $surface #1e1e2e
-        set $accent #cba6f7
+        set $bg ${c.mantle}
+        set $surface ${c.base}
+        set $accent ${c.mauve}
         client.focused          $accent $bg $accent $accent $accent
         client.focused_inactive $surface $bg $surface $surface $surface
         client.unfocused        $surface $bg $surface $surface $surface

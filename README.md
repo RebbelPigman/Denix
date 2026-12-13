@@ -24,7 +24,8 @@ outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.imp
 | `flake.nixosModules.<name>` | Shared system feature, imported by a host configuration |
 | `flake.homeModules.<name>` | Shared Home Manager feature, imported by a host home module |
 | `flake.homeConfigurations.<name>` | Standalone HM config (optional; used for `home-manager --flake`) |
-| `perSystem.packages.<name>` | Wrapped apps and baked assets (`myNiri`, `myNoctalia`, `myFuzzel`, `mySway`, `mySwayConfig`, `myWaybar`, `myQutebrowser`, `myQutebrowserConfig`, `quteApp`, `myQuteUserscripts`) |
+| `perSystem.packages.<name>` | Wrapped apps and baked assets (`myNiri`, `myNoctalia`, `myFuzzel`, `mySway`, `mySwayConfig`, `myWaybar`, `myKittyConfig`, `myQutebrowser`, `myQutebrowserConfig`, `quteApp`, `myQuteUserscripts`) |
+| `flake.lib.<name>` | Shared Nix helpers and data (`mkHermesDashboard`, `theme`) |
 | `perSystem.formatter` | `pkgs.nixfmt-tree` (`nix fmt`, 2-space Nix formatting) |
 
 `import-tree` loads **git-tracked** files only. An untracked module does not exist as `self.nixosModules.*` / `self.homeModules.*` and evaluation fails until you `git add` it.
@@ -38,13 +39,12 @@ Host `default.nix` files call `nixosSystem` with no `specialArgs`. NixOS modules
 | `nixpkgs` (`nixos-unstable`) | NixOS + package set (system, Home Manager, wrappers) |
 | `flake-parts`, `import-tree` | Flake composition and auto-importing `./modules` |
 | `home-manager` (`master`) | HM module API (follows `nixpkgs`) |
-| `wrapper-modules` | Wrappers for `myNiri`, `myNoctalia`, `myFuzzel`, `mySway` (follows `nixpkgs`) |
+| `wrapper-modules` | Wrappers for `myNiri`, `myFuzzel`, `mySway` (follows `nixpkgs`) |
 | `plasma-manager` | Plasma 6 rice (`homeModules.plasma` / `homeModules.karousel`) |
 | `hermes-agent` | Hermes Agent HM module + package (`denix-rebuild` overrides to upstream HEAD). Does not follow `nixpkgs` so cachix hits match |
 | `grok-bot` | Grok Bot desktop agent (`jordangarrison/grok-bot-flake`, follows `nixpkgs`) |
 | `catppuccin-mocha-userstyles` | Stylus UserCSS source for qutebrowser Greasemonkey page themes (`flake = false`) |
 | `catppuccin-userstyles` | `catppuccin/userstyles` pinned LESS lib imported by those UserCSS files (`flake = false`) |
-| `nixpkgs-noctalia-v4` | Pinned pre-v5 `nixpkgs` rev for `noctalia-qs` / `noctalia-shell` v4 recipes (`flake = false`) |
 
 ---
 
@@ -67,10 +67,10 @@ modules/
       fastfetch.nix                  # nixosModules.fastfetch — Catppuccin Mocha config.jsonc
       fuzzel.nix                     # packages.myFuzzel (shared by niri + sway; not a nixosModule)
       fzf.nix                        # nixosModules.fzf — FZF_DEFAULT_OPTS colors
-      kitty.nix                      # nixosModules.kitty — system kitty.conf + TERMINAL
+      kitty.nix                      # nixosModules.kitty + packages.myKittyConfig (shared with catfish) + TERMINAL
       niri.nix                       # nixosModules.niri + packages.myNiri
-      noctalia.json                  # settings baked into myNoctalia
-      noctalia.nix                   # packages.myNoctalia (v4 recipes + Qt 6.12 patches; not a nixosModule)
+      noctalia.toml                  # v5 TOML settings baked into myNoctalia
+      noctalia.nix                   # packages.myNoctalia (wrapped v5 pkgs.noctalia; not a nixosModule)
       qutebrowser.nix                # nixosModules.qutebrowser + myQutebrowser / quteApp / myQuteUserscripts
       qutebrowser-userstyles.py      # Stylus UserCSS -> Greasemonkey converter (not a module)
       sway.nix                       # nixosModules.sway + packages.mySway / mySwayConfig / myWaybar + swaylock wrap
@@ -89,6 +89,7 @@ modules/
       nix-ld.nix                     # nixosModules.nixLd — programs.nix-ld for foreign dynamically linked binaries
       office.nix                     # LibreOffice, TeX, Krita, GIMP, Kdenlive (imports plasma)
       plasma.nix                     # nixosModules.plasma + homeModules.plasma (imports desk + karousel)
+      theme.nix                      # flake.lib.theme — shared Catppuccin Mocha palette (colors/raw) + BlexMono/Sarasa fonts
       tiny.nix                       # nixosModules.tiny — archived Xorg + i3 + st core (unimported)
       windows.nix                    # nixosModules.windows — VirtualBox + Windows 11 Pro VM (unimported)
       workstation.nix                # nixosModules.workstation — EFI systemd-boot, latest kernel, linger, BT, PipeWire, printing, power
@@ -184,9 +185,9 @@ flake.homeModules.aureliusHome = { ... }: {
 | `workstation` | Shared EFI workstation defaults (`lib.mkDefault`): `systemd-boot`, `linuxPackages_latest`, `users.users.<denix.user>.linger`, Bluetooth, printing, PipeWire (PulseAudio off), `power-profiles-daemon`, `upower`, `rtkit` | Composes alongside `desk` or `office` without re-importing `core`; legacy-GRUB or headless hosts omit it |
 | `qutebrowser` | `packages.myQutebrowser` (Catppuccin Mocha + Vimium-whitelist keymap), `packages.quteApp` (`qute-app <name> <url>`), `packages.myQuteUserscripts` (compiled from `catppuccin-mocha-userstyles` via `qutebrowser-userstyles.py`), web MIME defaults | Userscripts link into `~/.local/share/qutebrowser/greasemonkey/catppuccin` via `systemd.user.tmpfiles.rules`; Discord & Stylus UI styles are skipped |
 | `sway` | `packages.mySway` (wrapped with `packages.mySwayConfig`), `packages.myWaybar`, shared `packages.myFuzzel`, mako, `makoctl` wrapper, Catppuccin `swaylock` wrapper, lid-switch inhibitor, session launcher (`dropbox`, `grok-bot`), all 3 workspaces (`Browse`, `Desk`, `Drawr`) tabbed | Branches on `services.desktopManager.plasma6.enable`: lean hosts use `qt6ct`/`adw-gtk3-dark` + `wlr`/`gtk` portals; Plasma hosts switch to `kde`/`Breeze`, KWallet (`gnome-keyring` forced off), and `ksecretd`/`kded6`/`pam_kwallet_init` hook |
-| `niri` + `noctalia` + `fuzzel` | `packages.myNiri` (starts `myNoctalia` + `dropbox`, xwayland-satellite, named workspaces `Browser` / `Desk` / `Drawr`, binds incl. `Mod+D` `myFuzzel`, `Mod+F4` grok-bot, `Mod+F5` qutebrowser, `Mod+F9` obsidian, `Mod+F10` cursor, `Mod+F11` quarto), `packages.myNoctalia`, `packages.myFuzzel` | Window rules place Brave/Chrome on `Browser`; Obsidian, qutebrowser, `qute-*`, and Cursor on `Desk`; `kitty-drawr`, Steam, Vesktop, and grok-bot on `Drawr`. `myNoctalia` builds pinned v4 recipes from `inputs.nixpkgs-noctalia-v4` against current `pkgs` with Qt 6.12 header and `NColor` singleton patches |
+| `niri` + `noctalia` + `fuzzel` | `packages.myNiri` (starts `myNoctalia` + `dropbox`, xwayland-satellite, named workspaces `Browser` / `Desk` / `Drawr`, binds incl. `Mod+D` `myFuzzel`, `Mod+F4` grok-bot, `Mod+F5` qutebrowser, `Mod+F9` obsidian, `Mod+F10` cursor, `Mod+F11` quarto), `packages.myNoctalia`, `packages.myFuzzel` | Window rules place Brave/Chrome on `Browser`; Obsidian, qutebrowser, `qute-*`, and Cursor on `Desk`; `kitty-drawr`, Steam, Vesktop, and grok-bot on `Drawr`. `myNoctalia` wraps `pkgs.noctalia` (v5) with `NOCTALIA_CONFIG_HOME` built from `noctalia.toml` + `flake.lib.theme` and validated at build time with `noctalia config validate` |
 | `yazi` | Catppuccin Mocha flavor, openers (`edit` → themed `vim`, `open` → `myQutebrowser`, `play` → `mpv`), themed `vim`/`mpv`/`imv` configs, `EDITOR`/`VISUAL=vim`, image/audio/video/text MIME defaults | `desk` overrides text MIME defaults to Kate with `lib.mkForce` |
-| `kitty`, `bat`, `atuin`, `btop`, `zellij`, `fastfetch`, `fzf` | Catppuccin Mocha system defaults for each terminal/CLI tool (`TERMINAL=kitty`, `ZELLIJ_CONFIG_DIR=/etc/zellij`, `FZF_DEFAULT_OPTS`, `hiPrio` `btop` wrap) | `catfish`'s `~/.config/kitty/kitty.conf` overrides `/etc/xdg/kitty/kitty.conf` and sets `shell = "fish"` |
+| `kitty`, `bat`, `atuin`, `btop`, `zellij`, `fastfetch`, `fzf` | Catppuccin Mocha system defaults for each terminal/CLI tool (`TERMINAL=kitty`, `ZELLIJ_CONFIG_DIR=/etc/zellij`, `FZF_DEFAULT_OPTS`, `hiPrio` `btop` wrap) | `catfish`'s `~/.config/kitty/kitty.conf` includes `packages.myKittyConfig` and sets `shell fish` |
 | `desk` | `gvfs`, Nautilus, Kate, Zathura, qBittorrent, Anki, Obsidian, Dropbox, Brave, Chrome, media/archive/Wayland utilities, desktop MIME defaults | Pulls `core` |
 | `plasma` + `karousel` | Plasma 6 (Wayland), KDE utilities, Catppuccin KDE mocha/mauve, Karousel + `kwin-script-geometry-change`; `homeModules.{plasma,karousel}` apply plasma-manager rice (Scratchy, Breeze/GTK fix, BlexMono, 4 desktops, KWin opacity rules, Karousel shortcuts) | Pulls `desk` + `karousel`; attaches home rice via `sharedModules` |
 | `office` | LibreOffice-qt6, Hunspell en-GB/en-US, pdfarranger, TeXstudio, `texliveMedium` + math/bib packages, Ghostscript, Poppler, Krita, GIMP, Kdenlive | Pulls `plasma` |
@@ -224,7 +225,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `lanSsh`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
 | **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `hermesRebuild`, `lanSsh` | `catfish`, `hermes`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
-| **Default** | `core`, `defaultHardware`, `myHomeManager` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
+| **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
 
 ---
 
@@ -329,6 +330,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 
 | You want to change | Edit |
 | --- | --- |
+| Shared Catppuccin Mocha palette (`colors`/`raw`) and font families (`BlexMono` / `Sarasa`) | `modules/features/system-setups/theme.nix` |
 | Shared CLI, fonts, ly, nix settings, `denix.*` options, TZ/locale/user defaults | `modules/features/system-setups/core.nix` |
 | Shared EFI workstation defaults (systemd-boot, kernel, linger, BT, PipeWire, printing, power) | `modules/features/system-setups/workstation.nix` |
 | Home Manager `denix.flakePath` option | `modules/features/user/denix.nix` |
@@ -338,7 +340,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Niri binds, outputs, window rules | `modules/features/system-programs/niri.nix` |
 | Sway binds, outputs, window rules, waybar, mako, swaylock | `modules/features/system-programs/sway.nix` |
 | Fuzzel launcher (shared by niri + sway) | `modules/features/system-programs/fuzzel.nix` |
-| Noctalia bar / widgets / v4 pin | `modules/features/system-programs/noctalia.json`, `noctalia.nix` |
+| Noctalia v5 bar / widgets / config | `modules/features/system-programs/noctalia.toml`, `noctalia.nix` |
 | Plasma look, shortcuts, KWin rules | `modules/features/system-setups/plasma.nix` |
 | Karousel gaps / shortcuts | `modules/features/user/karousel.nix` |
 | Office / TeX / Krita | `modules/features/system-setups/office.nix` |

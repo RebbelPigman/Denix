@@ -11,6 +11,7 @@
       ...
     }:
     let
+      f = self.lib.theme.fonts;
       homeDir = config.home.homeDirectory;
       noctaliaPalette = "${homeDir}/.config/qt6ct/colors/noctalia.conf";
       qt6ctConf = pkgs.writeText "qt6ct.conf" ''
@@ -22,8 +23,8 @@
         style=Fusion
 
         [Fonts]
-        fixed="BlexMono,12,-1,5,50,0,0,0,0,0"
-        general="BlexMono,12,-1,5,50,0,0,0,0,0"
+        fixed="${f.family},12,-1,5,50,0,0,0,0,0"
+        general="${f.family},12,-1,5,50,0,0,0,0,0"
 
         [Interface]
         activate_item_on_single_click=1

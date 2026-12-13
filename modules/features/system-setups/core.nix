@@ -7,6 +7,9 @@
       lib,
       ...
     }:
+    let
+      f = self.lib.theme.fonts;
+    in
     {
       imports = [
         self.nixosModules.sway
@@ -97,18 +100,18 @@
             enable = true;
             defaultFonts = {
               monospace = [
-                "BlexMono" # Primary: Latin + all Nerd Font symbols
-                "Sarasa Mono J" # Fallback: Japanese characters (double-width)
+                f.family # Primary: Latin + all Nerd Font symbols
+                f.cjkMono # Fallback: Japanese characters (double-width)
               ];
               sansSerif = [
-                "BlexMono"
-                "Sarasa Gothic J"
+                f.family
+                f.cjkSans
               ];
               serif = [
-                "BlexMono"
-                "Sarasa Gothic J"
+                f.family
+                f.cjkSans
               ];
-              emoji = [ "Symbols Nerd Font" ];
+              emoji = [ f.emoji ];
             };
           };
         };
@@ -124,6 +127,7 @@
           htop
           powertop
           brightnessctl
+          tela-circle-icon-theme
         ];
 
         xdg.mime.enable = true;

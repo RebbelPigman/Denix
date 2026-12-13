@@ -23,6 +23,67 @@
   # `hermes` from. "." is the documented placeholder for "use launch dir"
   # on the local CLI/TUI. systemd WorkingDirectory stays $HOME so the
   # gateway unit still has an absolute path.
+  # Shared Home Manager helper for Hermes qute-app dashboard launchers
+  # (used by both homeModules.hermes and homeModules.hermesRemoteWebui).
+  flake.lib.mkHermesDashboard =
+    {
+      binName,
+      appName,
+      desktopName,
+      comment,
+      unit,
+      port ? 9119,
+    }:
+    { pkgs, lib, ... }:
+    let
+      quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
+      launcher = pkgs.writeShellApplication {
+        name = binName;
+        runtimeInputs = [
+          pkgs.systemd
+          pkgs.coreutils
+        ];
+        text = ''
+          systemctl --user start ${lib.escapeShellArg unit} || true
+          i=0
+          while [ "$i" -lt 50 ]; do
+            if (echo >/dev/tcp/127.0.0.1/${toString port}) >/dev/null 2>&1; then
+              break
+            fi
+            i=$((i + 1))
+            sleep 0.2
+          done
+          exec ${quteApp} ${lib.escapeShellArg appName} http://127.0.0.1:${toString port}
+        '';
+      };
+      icon = pkgs.writeText "${appName}.svg" ''
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+          <rect width="64" height="64" rx="12" fill="#1B1B2F"/>
+          <path d="M16 44 L32 12 L48 44" fill="none" stroke="#C9A227" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="32" cy="48" r="5" fill="#C9A227"/>
+        </svg>
+      '';
+    in
+    {
+      home.packages = [ launcher ];
+
+      xdg.dataFile."icons/hicolor/scalable/apps/${appName}.svg".source = icon;
+
+      xdg.desktopEntries.${appName} = {
+        name = desktopName;
+        genericName = "Agent";
+        inherit comment;
+        exec = lib.getExe launcher;
+        icon = appName;
+        terminal = false;
+        categories = [
+          "Development"
+          "Network"
+        ];
+        startupNotify = true;
+      };
+    };
+
   flake.homeModules.hermes =
     {
       pkgs,
@@ -39,33 +100,6 @@
       apiPort = 8642;
       proxyPort = 8645;
       dashPort = 9119;
-      quteApp = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.quteApp;
-      waitForPort = port: ''
-        i=0
-        while [ "$i" -lt 50 ]; do
-          if (echo >/dev/tcp/127.0.0.1/${toString port}) >/dev/null 2>&1; then
-            break
-          fi
-          i=$((i + 1));
-          sleep 0.2
-        done
-      '';
-      hermesDesktop = pkgs.writeShellApplication {
-        name = "hermes-dashboard-desktop";
-        runtimeInputs = [ pkgs.systemd ];
-        text = ''
-          systemctl --user start hermes-dashboard.service || true
-          ${waitForPort dashPort}
-          exec ${quteApp} hermes http://127.0.0.1:${toString dashPort}
-        '';
-      };
-      hermesIcon = pkgs.writeText "hermes.svg" ''
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-          <rect width="64" height="64" rx="12" fill="#1B1B2F"/>
-          <path d="M16 44 L32 12 L48 44" fill="none" stroke="#C9A227" stroke-width="4" stroke-linejoin="round"/>
-          <circle cx="32" cy="48" r="5" fill="#C9A227"/>
-        </svg>
-      '';
       # Managed scope: hermes_cli.managed_scope deep-merges this over every
       # profile's config.yaml, per leaf, even when the profile key is absent.
       # Profile files must not carry their own agent.reasoning_overrides or
@@ -112,10 +146,14 @@
         inputs.hermes-agent.homeManagerModules.default
         self.homeModules.denix
         self.homeModules.agents
-      ];
-
-      home.packages = [
-        hermesDesktop
+        (self.lib.mkHermesDashboard {
+          binName = "hermes-dashboard-desktop";
+          appName = "hermes";
+          desktopName = "Hermes";
+          comment = "Hermes dashboard in qutebrowser";
+          unit = "hermes-dashboard.service";
+          port = dashPort;
+        })
       ];
 
       home.sessionVariables.HERMES_HOME = hermesHome;
@@ -125,22 +163,6 @@
         enable = true;
         package = hermesPkg;
         desktop.enable = false;
-      };
-
-      xdg.dataFile."icons/hicolor/scalable/apps/hermes.svg".source = hermesIcon;
-
-      xdg.desktopEntries.hermes = {
-        name = "Hermes";
-        genericName = "Agent";
-        comment = "Hermes dashboard in qutebrowser";
-        exec = lib.getExe hermesDesktop;
-        icon = "hermes";
-        terminal = false;
-        categories = [
-          "Development"
-          "Network"
-        ];
-        startupNotify = true;
       };
 
       services.hermes-agent = {

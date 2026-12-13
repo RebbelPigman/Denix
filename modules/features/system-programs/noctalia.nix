@@ -1,58 +1,47 @@
-{ self, inputs, ... }: {
-  perSystem = { pkgs, ... }: {
-    packages.myNoctalia =
-      let
-        # nixpkgs renamed noctalia-shell -> noctalia (v5) somewhere after
-        # this pin: v5 is a from-scratch native C++ rewrite (old was a
-        # QML/Quickshell shell) that reads TOML against a brand new
-        # schema, with no importer for the old JSON config. noctalia.json
-        # here targets the old shell's settingsVersion 59 format, so pin
-        # the v4 recipes (noctalia-qs + noctalia-shell) from the last
-        # nixpkgs rev before the removal. Only the recipes come from the
-        # pinned flake input; they are built with the current pkgs. A whole old
-        # nixpkgs links quickshell to an older glibc than the system
-        # mesa in /run/opengl-driver, EGL fails to load, and the shell
-        # runs with no layer surfaces (no bar).
-        oldSrc = inputs.nixpkgs-noctalia-v4;
-        # Qt 6.12 moc needs complete types for QObject* Q_PROPERTYs; the
-        # hyprland/i3 ipc headers only forward-declare monitor/workspace.
-        # Append both includes (all #pragma once). i3 connection.hpp is
-        # included by controller.hpp before the controller exists, so
-        # i3 patches only the headers below it. Same for pipewire's
-        # PwNodeIface (defined in qml.hpp).
-        noctalia-qs =
-          (pkgs.callPackage "${oldSrc}/pkgs/by-name/no/noctalia-qs/package.nix" { }).overrideAttrs
-            (old: {
-              postPatch = (old.postPatch or "") + ''
-                for h in src/wayland/hyprland/ipc/*.hpp \
-                         src/x11/i3/ipc/{controller,monitor,workspace,qml}.hpp; do
-                  printf '\n#include "monitor.hpp"\n#include "workspace.hpp"\n' >> "$h"
-                done
-                for h in src/services/pipewire/{peak,spectrum}.hpp; do
-                  printf '\n#include "qml.hpp"\n' >> "$h"
-                done
-              '';
-            });
-        # Qt 6.12 QtQuick exports its own `Color` singleton, which
-        # shadows Commons/Color.qml: every Color.m* is undefined (black
-        # and white, transparent bar). Rename the shell's singleton.
-        noctalia-shell =
-          (pkgs.callPackage "${oldSrc}/pkgs/by-name/no/noctalia-shell/package.nix" {
-            inherit noctalia-qs;
-          }).overrideAttrs
-            (old: {
-              postPatch = (old.postPatch or "") + ''
-                mv Commons/Color.qml Commons/NColor.qml
-                find . -name '*.qml' -o -name '*.js' | xargs sed -i -E \
-                  -e 's/(^|[^A-Za-z0-9_."])Color\./\1NColor./g' \
-                  -e 's/target: Color$/target: NColor/'
-              '';
-            });
-      in
-      inputs.wrapper-modules.wrappers.noctalia-shell.wrap {
-        inherit pkgs;
-        package = noctalia-shell;
-        settings = (builtins.fromJSON (builtins.readFile ./noctalia.json)).settings;
+{ self, ... }:
+{
+  # Wrapped Noctalia v5 desktop shell (native C++ / TOML).
+  # Not a nixosModule. Callers use lib.getExe on packages.myNoctalia.
+  # Reads base config from noctalia.toml, injects shared Catppuccin Mocha /
+  # BlexMono theme values and the NixOS logo, validates the resulting TOML
+  # against `noctalia config validate` at build time, and exposes it via
+  # NOCTALIA_CONFIG_HOME (leaving ~/.local/state/noctalia/settings.toml
+  # writable for runtime GUI overrides).
+  perSystem =
+    { pkgs, lib, ... }:
+    let
+      c = self.lib.theme.colors;
+      f = self.lib.theme.fonts;
+      nixLogo = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
+      tomlFormat = pkgs.formats.toml { };
+      settings = lib.recursiveUpdate (builtins.fromTOML (builtins.readFile ./noctalia.toml)) {
+        shell.font_family = f.sans;
+        wallpaper.fill_color = c.base;
+        dock.launcher_custom_image = nixLogo;
+        widget.control-center.custom_image = nixLogo;
       };
-  };
+      configFile = tomlFormat.generate "config.toml" settings;
+      configHome = pkgs.runCommand "noctalia-config-home" { } ''
+        ${lib.getExe pkgs.noctalia} config validate ${configFile}
+        mkdir -p "$out/noctalia"
+        cp ${configFile} "$out/noctalia/config.toml"
+      '';
+    in
+    {
+      packages.myNoctalia = pkgs.symlinkJoin {
+        name = "noctalia-wrapped-${pkgs.noctalia.version}";
+        paths = [ pkgs.noctalia ];
+        nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+        postBuild = ''
+          wrapProgram "$out/bin/noctalia" \
+            --set-default NOCTALIA_CONFIG_HOME "${configHome}"
+        '';
+        passthru = {
+          inherit configFile configHome;
+        };
+        meta = pkgs.noctalia.meta // {
+          mainProgram = "noctalia";
+        };
+      };
+    };
 }
