@@ -1,1 +1,1 @@
-@../../AgentGarden/Eta/CLAUDE.md
+@../../AgentGarden/Eng/Eta/CLAUDE.md

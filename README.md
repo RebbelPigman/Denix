@@ -53,7 +53,7 @@ Host `default.nix` files call `nixosSystem` with no `specialArgs`. NixOS modules
 ```
 flake.nix / flake.lock
 .editorconfig                        # 2-space indentation defaults (no tabs)
-CLAUDE.md                            # points at ../../AgentGarden/Eta/CLAUDE.md
+CLAUDE.md                            # points at ../../AgentGarden/Eng/Eta/CLAUDE.md
 .claude/settings.json                # Claude Code project tool permissions
 scripts/
   bootstrap-unison.sh                # first rebuild on stock NixOS installer for Unison
