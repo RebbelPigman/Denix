@@ -28,7 +28,10 @@ __pycache__/
 *~
 *.swp
 
-# Claude Code: private instance config and symlinked shared skills.
+# Local agent instance configs and symlinked shared skills.
+CLAUDE.md
 CLAUDE.local.md
+GEMINI.md
+.agents/
 .claude/settings.local.json
 .claude/skills/

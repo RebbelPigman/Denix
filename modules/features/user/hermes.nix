@@ -178,7 +178,6 @@
         # KillMode=control-group kills the job when the gateway restarts.
         extraPackages = [ pkgs.systemd ];
         hermesHomeFiles = {
-          "skills/denix-host/SKILL.md" = ./denix-host/SKILL.md;
           "skins/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.skin.yaml;
           "dashboard-themes/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.dashboard.yaml;
         };

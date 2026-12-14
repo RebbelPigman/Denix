@@ -30,10 +30,11 @@ order = ["default"]
 [bar.default]
 auto_hide = false
 auto_hide_delay_ms = 1000
-background_opacity = 0.93
+background_opacity = 1.0
 border_width = 0.0
 capsule = false
 capsule_opacity = 1.0
+capsule_thickness = 0.58
 center = ["clock"]
 compositor_blur = true
 concave_edge_corners = true
@@ -42,6 +43,8 @@ end = [
   "media",
   "tray",
   "notifications",
+  "network_rx",
+  "network_tx",
   "network",
   "bluetooth",
   "volume",
@@ -54,22 +57,22 @@ margin_edge = 0
 margin_ends = 0
 padding = 8
 position = "right"
-radius = 18
+radius = 16
+radius_bottom_right = 0
+radius_top_right = 0
 reserve_space = true
-scale = 1.0
+scale = 1.2
 shadow = true
 show_on_workspace_switch = true
 show_tooltip = true
 smart_auto_hide = false
 start = [
   "workspaces",
-  "cpu",
   "temp",
   "ram",
-  "network_rx",
-  "network_tx",
+  "cpu",
 ]
-thickness = 40
+thickness = 45
 widget_spacing = 6
 
 [bar.default.dead_zone]
@@ -90,6 +93,13 @@ enable_ddcutil = false
 ignore_mmids = []
 minimum_brightness = 0.05
 sync_all_monitors = false
+
+[calendar]
+enabled = true
+
+[calendar.account.personal_google]
+name = "Google"
+type = "google"
 
 [control_center]
 hidden_tabs = []
@@ -137,10 +147,14 @@ background_opacity = 1.0
 colorize_icons = false
 compositor_blur = true
 concave_edge_corners = true
+cross_axis_padding = 0
 enabled = true
+icon_size = 32
 inactive_opacity = 0.6
+item_spacing = 0
 launcher_custom_image_colorize = false
 launcher_position = "end"
+main_axis_padding = 8
 margin_edge = 0
 pinned = []
 position = "left"
@@ -230,6 +244,7 @@ card_borders = false
 clipboard_auto_paste = "off"
 clipboard_enabled = false
 corner_radius_scale = 1.0
+panel_anchor_bar = "default"
 setup_wizard_enabled = false
 telemetry_enabled = false
 time_format = "{:%H:%M}"
@@ -263,14 +278,15 @@ track_usage = true
 blacklist = []
 
 [shell.panel]
+borders = false
 control_center_placement = "attached"
 launcher_placement = "floating"
 launcher_position = "bottom_left"
 open_near_click_control_center = true
 session_placement = "floating"
 session_position = "center"
-shadow = true
-transparency_mode = "soft"
+shadow = false
+transparency_mode = "solid"
 wallpaper_placement = "attached"
 wallpaper_show_names = true
 
@@ -422,6 +438,7 @@ type = "control-center"
 [widget.cpu]
 icon_color = "primary"
 show_cpu_cores = true
+show_value = false
 stat = "cpu_usage"
 type = "sysmon"
 visualization = "gauge"
@@ -447,12 +464,14 @@ type = "network"
 [widget.network_rx]
 icon_color = "primary"
 network_speed_compact = true
+show_value = false
 stat = "net_rx"
 type = "sysmon"
 
 [widget.network_tx]
 icon_color = "primary"
 network_speed_compact = true
+show_value = false
 stat = "net_tx"
 type = "sysmon"
 
@@ -463,11 +482,13 @@ type = "notifications"
 
 [widget.ram]
 icon_color = "primary"
+show_value = false
 stat = "ram_used"
 type = "sysmon"
 
 [widget.temp]
 icon_color = "primary"
+show_value = false
 stat = "cpu_temp"
 type = "sysmon"
 
@@ -490,6 +511,7 @@ type = "volume"
 middle = "exec sh -c 'pwvucontrol || pavucontrol'"
 
 [widget.workspaces]
+active_pill_size = 1.7
 colorize_icons = false
 empty_color = "surface_container_highest"
 focused_color = "secondary"
@@ -499,6 +521,6 @@ hide_when_empty = false
 labels_only_when_occupied = true
 max_label_chars = 1
 occupied_color = "primary"
-pill_scale = 0.5
+pill_scale = 0.85
 show_labels = false
 type = "workspaces"

@@ -4,7 +4,7 @@ NixOS multi-host flake using [flake-parts](https://github.com/hercules-ci/flake-
 
 Repo: [github.com/RebbelPigman/Denix](https://github.com/RebbelPigman/Denix)
 
-This file is a map of the tree and how to turn pieces on. Module-level implementation details live in each `.nix` file's header comments.
+This file is a map of the tree and how to turn pieces on. Module-level implementation details live in each `.nix` file's header comments. Agent workflow, phrase gates, and pitfalls live in [AGENTS.md](AGENTS.md) and [docs/pitfalls.md](docs/pitfalls.md).
 
 ---
 
@@ -53,8 +53,10 @@ Host `default.nix` files call `nixosSystem` with no `specialArgs`. NixOS modules
 ```
 flake.nix / flake.lock
 .editorconfig                        # 2-space indentation defaults (no tabs)
-CLAUDE.md                            # points at ../../AgentGarden/Eng/Eta/CLAUDE.md
+AGENTS.md                            # AI agent workflow, phrase gates, and module rules
 .claude/settings.json                # Claude Code project tool permissions
+docs/
+  pitfalls.md                        # deep per-subsystem NixOS/module pitfalls
 scripts/
   bootstrap-unison.sh                # first rebuild on stock NixOS installer for Unison
 modules/
@@ -98,7 +100,6 @@ modules/
       catfish.nix                    # shared fish + kitty + neovim checkout + visidata
       cursor.nix                     # wrapped Cursor IDE + extensions + settings/keybindings
       denix.nix                      # homeModules.denix — shared denix.flakePath option (deduplicated via key)
-      denix-host/SKILL.md            # Hermes skill copied into ~/Hermes/skills
       hermes-catppuccin/             # Hermes CLI skin + dashboard theme YAML
       hermes.nix                     # Hermes Agent + proxy + dashboard + limp-mode timers (imports agents)
       jupyter.nix                    # JupyterLab + scientific Python env + qute-app launcher
@@ -208,7 +209,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | `denix` | Declares Home Manager `options.denix.flakePath` (default `"${config.home.homeDirectory}/Dropbox/Projects/Denix"`) | Deduplicated via `key`; imported by `myHomeManager`, `catfish`, and `hermes` so standalone HM works too |
 | `catfish` | `fish` (aliases `ff`/`yz`/`vi`/`vim`, abbrs `nixos-test`, `nixos-switch`, `git-acp`, Hermes launchers), `kitty` (`shell = "fish"`, Catppuccin Mocha, tall layout/maps), `neovim` (activation clones/fast-forwards `RebbelPigman/nvim` into `~/.config/nvim`), `visidata` + `.visidatarc` | Abbrs use `denix.flakePath` and assume hostname equals flake attr |
 | `tela` | GTK `adw-gtk3-dark` + `Tela-circle-dark`, Qt `qt6ct`/`qt5ct` Fusion setup referencing Noctalia's `qt6ct/colors/noctalia.conf`, forces `QT_QPA_PLATFORMTHEME=qt6ct` | Activation overwrites `qt6ct.conf` / `qt5ct.conf` every run (leave `colors/noctalia.conf` unmanaged). Import once on niri hosts only |
-| `hermes` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `denix-host` skill, `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, `limpmode-{on,off}` timers (19:00 / 07:00 SAST, `Persistent=false`, calls external `~/Dropbox/AgentGarden/Scripts/limpMode.sh`) | Pulls `agents`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
+| `hermes` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, `limpmode-{on,off}` timers (19:00 / 07:00 SAST, `Persistent=false`, calls external `~/Dropbox/AgentGarden/Scripts/limpMode.sh`) | Pulls `agents`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
 | `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`) | Pulls `cursor`. Do not import alongside `hermes` |
 | `cursor` | `code-cursor` (`--classic`) wrapped with Catppuccin Mocha, Google Antigravity, VSCodeVim, `anysphere.remote-ssh` (Cursor gallery), and `anthropic.claude-code` (nixpkgs); manages `~/.config/Cursor/User/{settings,keybindings}.json` (theme, fish terminal, `alt+l`); removes stale `~/.gemini/bin/agy` override symlinks | Imported by `agents`. Pair with `nixosModules.nixLd` so Google Antigravity's downloaded backend can execute |
 | `jupyter` | Unified `python3.withPackages` env (JupyterLab, numpy/pandas/polars/pyarrow/scipy/statsmodels/sympy/scikit-learn/matplotlib/seaborn/plotly, `jupyterlab-vim`, `catppuccin-jupyterlab` 0.2.5 wheel), `overrides.json` (Mocha mauve, side-by-side), `jupyter-lab-desktop` (`127.0.0.1` + `qute-app jupyter` in passthrough mode) + desktop entry | Saved settings under `~/.jupyter/lab/user-settings` still win over `overrides.json` |
@@ -242,11 +243,7 @@ nixos-rebuild test --sudo --flake .#Unison
 nixos-rebuild switch --sudo --flake .#Unison
 ```
 
-Agents and NOPASSWD sudo rules use the outer-sudo form (never `--sudo`):
-
-```bash
-/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ~/Dropbox/Projects/Denix#Unison
-```
+*(For automated / agent rebuilds using NOPASSWD sudo and phrase gates, see [AGENTS.md](AGENTS.md).)*
 
 Standalone Home Manager (same modules minus NixOS `sharedModules`):
 
@@ -353,7 +350,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Shared fish + kitty + nvim + visidata | `modules/features/user/catfish.nix` |
 | GTK/Qt icons & qt6ct on niri | `modules/features/user/tela.nix` |
 | Hermes agent / proxy / dashboard / limp timers | `modules/features/user/hermes.nix` |
-| Hermes skill / skin / dashboard theme | `modules/features/user/denix-host/`, `modules/features/user/hermes-catppuccin/` |
+| Hermes skin / dashboard theme | `modules/features/user/hermes-catppuccin/` |
 | Grok Bot / Claude Code / Antigravity CLI | `modules/features/user/agents.nix` |
 | Cursor IDE / extensions / settings | `modules/features/user/cursor.nix` |
 | JupyterLab + qute-app launcher | `modules/features/user/jupyter.nix` |
