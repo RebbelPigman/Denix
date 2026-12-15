@@ -20,10 +20,10 @@ Deep per-subsystem pitfalls (Sway/Niri wraps, Hermes, VirtualBox, theming, SSH, 
 
 ## Workflow & Phrase Gates
 
-Phrase gates are **per-turn** — a prior turn's gate does not carry over. Stop immediately if the user says pause/stop.
+Do not ask permission for workflow steps (sync, `git rebase`, `git reset`, edit, `nix fmt`, `nix flake check`, `test`, `boot`, `commit`, `switch`). Only `git push` is phrase-gated (per-turn — a prior turn's gate does not carry over). Stop immediately if the user says pause/stop.
 
 1. **Sync & inspect (always allowed):**
-   - Fetch/pull with `GIT_SSH_COMMAND='ssh -F ~/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes'` (`git fetch`, `git pull --ff-only`). Plain git fails OpenSSH's owner check on the nobody-owned nix-store `ssh_config` include.
+   - Fetch/pull with `GIT_SSH_COMMAND='ssh -F ~/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes'` (`git fetch`, `git pull --ff-only`, or `git rebase` / `git reset` when reconciling local commits). Plain git fails OpenSSH's owner check on the nobody-owned nix-store `ssh_config` include.
    - Read `README.md`, then only the host/module files needed. Grep `modules/` before creating anything new.
    - Do not refuse `test`/`boot` over uncommitted Denix hunks, but restore unintended deletions from `HEAD` before testing and leave unrelated hunks unstaged when committing.
 2. **Edit & `test` (always allowed on a Denix edit):**
@@ -35,13 +35,12 @@ Phrase gates are **per-turn** — a prior turn's gate does not carry over. Stop 
    - Run `nixos-rebuild boot` on the target host, then commit only the goal's paths (one commit per change). Do not wait for a "set changes" phrase (none exists; if spoken, report status and wait).
    - **Permanent / lock it in** = commit dirty goal files + `boot` (not `switch`, not `push`).
    - After `boot`, tell the user to reboot (`reboot` is outside NOPASSWD sudo).
-4. **`switch` (gated):**
-   - Only on the Sunday 20:00 SAST `denix-weekly-switch` timer, or when the user says **update** *this turn*.
-   - **update** means `nixos-rebuild switch`, **not** `nix flake update`.
-5. **`git push` (gated):**
-   - Only when the user says **push** *this turn*, or during 19:00–07:00 SAST for work finished this session.
+4. **`switch` (no permission prompt needed when requested/needed):**
+   - Runs on the Sunday 20:00 SAST `denix-weekly-switch` timer or whenever switching the running system is part of the task (**update** means `nixos-rebuild switch`, **not** `nix flake update`). Routine edits still use `test` → `boot` → `commit`.
+5. **`git push` (gated — the only step requiring explicit user permission):**
+   - Only when the user directly asks to **push** *this turn*.
    - Always push with `GIT_SSH_COMMAND='ssh -F ~/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes'` (never plain `git push`, never `--force`) and verify `git ls-remote origin refs/heads/<branch>` matches `HEAD`. Unpushed commits wait for the daily push.
-6. **Off unless explicitly named:** `nix flake update`, `git push --force`, `git reset --hard`, `git rebase`, `sudo` outside `nixos-rebuild` / `denix-gc` / `nix-collect-garbage --delete-older-than 30d`.
+6. **Off:** `git push --force`, and `sudo` outside `nixos-rebuild` / `denix-gc` / `nix-collect-garbage --delete-older-than 30d`. `git rebase` and `git reset` are allowed without gating.
 
 ## Module Conventions
 
