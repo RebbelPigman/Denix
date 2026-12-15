@@ -55,7 +55,7 @@ end = [
 font_scale = 1.0
 margin_edge = 0
 margin_ends = 0
-padding = 8
+padding = 12
 position = "right"
 radius = 16
 radius_bottom_right = 0
@@ -204,10 +204,24 @@ temperature_night = 4000
 background_opacity = 1.0
 collapse_on_dismiss = true
 enable_daemon = true
+filter_order = ["all"]
+history_retention_hours = 12
 keep_dismissed_in_history = true
 layer = "overlay"
+max_visible = 1
 monitors = ["eDP-1"]
 position = "bottom_right"
+
+[notification.filter.all]
+allow_permanent = true
+bypass_dnd = false
+enabled = true
+match = ""
+match_content = ".*"
+override_duration = 6000
+play_sound = true
+save_history = true
+show_toast = true
 
 [osd]
 background_opacity = 1.0
@@ -521,6 +535,6 @@ hide_when_empty = false
 labels_only_when_occupied = true
 max_label_chars = 1
 occupied_color = "primary"
-pill_scale = 0.85
+pill_scale = 0.8
 show_labels = false
 type = "workspaces"
