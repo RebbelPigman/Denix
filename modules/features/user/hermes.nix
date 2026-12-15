@@ -4,7 +4,7 @@
   #   imports = [ self.homeModules.catfish self.homeModules.hermes ];
   # Do not also import agents. This module already pulls it in.
   # Do not also add this to home-manager.sharedModules.
-  # Limp-mode user timers live here (19:00 on / 07:00 off, Persistent=false).
+  # Limp-mode: only the 07:00 limpmode-off timer remains (Persistent=false). limp-mode-on removed 2026-12-15 by Rebb's order.
   #
   # Host NixOS module still needs:
   #   users.users.rebb.linger = true;
@@ -252,17 +252,7 @@
         Install.WantedBy = [ "default.target" ];
       };
 
-      systemd.user.services.limpmode-on = mkLimpService "on";
       systemd.user.services.limpmode-off = mkLimpService "off";
-      systemd.user.timers.limpmode-on = {
-        Unit.Description = "Limp mode on at 19:00 SAST";
-        Timer = {
-          OnCalendar = "*-*-* 19:00:00 Africa/Johannesburg";
-          Persistent = false;
-          Unit = "limpmode-on.service";
-        };
-        Install.WantedBy = [ "timers.target" ];
-      };
       systemd.user.timers.limpmode-off = {
         Unit.Description = "Limp mode off at 07:00 SAST";
         Timer = {
