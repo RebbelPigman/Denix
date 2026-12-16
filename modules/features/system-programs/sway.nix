@@ -267,12 +267,12 @@
             "format": "{icon}",
             "tooltip-format": "{name}",
             "persistent-workspaces": {
-              "Browse": [],
+              "Browser": [],
               "Desk": [],
               "Drawr": []
             },
             "format-icons": {
-              "Browse": "",
+              "Browser": "",
               "Desk": "",
               "Drawr": "",
               "default": ""
@@ -433,7 +433,7 @@
           accel_profile adaptive
           pointer_accel 0.2
         }
-        set $wsH Browse
+        set $wsH Browser
         set $wsJ Desk
         set $wsK Drawr
         workspace $wsH
@@ -445,76 +445,101 @@
         workspace $wsH
         assign [app_id="^brave-browser$"] $wsH
         assign [app_id="^google-chrome$"] $wsH
-        assign [app_id="^org.qutebrowser.qutebrowser$"] $wsH
-        assign [app_id="^md.obsidian.Obsidian$"] $wsJ
-        assign [app_id="^md.Obsidian$"] $wsJ
+        assign [app_id="^md\.obsidian\.Obsidian$"] $wsJ
+        assign [app_id="^md\.Obsidian$"] $wsJ
+        assign [app_id="^org\.qutebrowser\.qutebrowser$"] $wsJ
         assign [app_id="^qute-"] $wsJ
+        assign [app_id="^cursor$"] $wsJ
         assign [app_id="^kitty-drawr$"] $wsK
-        assign [app_id="^steam$"] $wsK
         assign [app_id="^vesktop$"] $wsK
-        for_window [app_id="^brave-browser$"] focus
-        for_window [app_id="^google-chrome$"] focus
-        for_window [app_id="^org.qutebrowser.qutebrowser$"] focus
-        for_window [app_id="^md.obsidian.Obsidian$"] focus
-        for_window [app_id="^md.Obsidian$"] focus
-        for_window [app_id="^qute-"] focus
-        for_window [app_id="^kitty-drawr$"] floating disable, focus
-        for_window [app_id="^kitty$"] floating enable, resize set width 60 ppt height 80 ppt, move position center
-        for_window [app_id="^org.gnome.Nautilus$"] floating enable, resize set width 60 ppt height 80 ppt, move position center
-        for_window [app_id="^qalculate-gtk$"] floating enable, resize set width 60 ppt height 80 ppt, move position center
-        for_window [app_id="^anki$"] floating enable, resize set width 60 ppt height 80 ppt, move position center
+        assign [app_id="^grok-bot$"] $wsK
+        assign [app_id="^steam$"] $wsK
+        assign [class="^steam$"] $wsK
         for_window [app_id="^mpv$"] floating enable
         for_window [app_id="^imv$"] floating enable
+        for_window [app_id="^anki$"] floating disable, opacity set 0.90
+        for_window [app_id="^org\.gnome\.Nautilus$"] floating disable, opacity set 0.90
+        for_window [app_id="^org\.kde\.kate$"] floating disable, opacity set 0.90
+        for_window [app_id="^kitty$"] floating enable, resize set width 60 ppt height 80 ppt, move position center, opacity set 0.90
+        for_window [app_id="^qalculate-gtk$"] floating enable, resize set width 60 ppt height 80 ppt, move position center, opacity set 0.90
+        for_window [app_id="^brave-browser$"] focus
+        for_window [app_id="^google-chrome$"] focus
+        for_window [app_id="^md\.obsidian\.Obsidian$"] opacity set 0.90, focus
+        for_window [app_id="^md\.Obsidian$"] opacity set 0.90, focus
+        for_window [app_id="^org\.qutebrowser\.qutebrowser$"] opacity set 0.90, focus
+        for_window [app_id="^qute-"] opacity set 0.90, focus
+        for_window [app_id="^cursor$"] opacity set 0.90, focus
+        for_window [app_id="^kitty-drawr$"] floating disable, opacity set 0.90, focus
+        for_window [app_id="^vesktop$"] floating disable, opacity set 0.90
+        for_window [app_id="^grok-bot$"] floating disable, opacity set 0.90
+        bindsym Print exec ${grim} -g "$(${slurp})" "$HOME/Pictures/shot-$(date +%Y%m%d-%H%M%S).png"
         bindsym $mod+Return exec $term
         bindsym $mod+Shift+Return workspace $wsK; exec $term --class kitty-drawr
-        bindsym $mod+Alt+Return exec qalculate-gtk
         bindsym $mod+d exec $menu
-        bindsym $mod+b exec brave
-        bindsym $mod+Alt+b exec qutebrowser
-        bindsym $mod+Ctrl+b exec google-chrome
+        bindsym $mod+Alt+l exec swaylock
+        bindsym $mod+F1 exec $term python
+        bindsym $mod+F2 exec $term yazi
+        bindsym $mod+F3 exec qalculate-gtk
+        bindsym $mod+F4 exec grok-bot
+        bindsym $mod+F5 exec qutebrowser
+        bindsym $mod+F6 exec brave
+        bindsym $mod+F7 exec google-chrome
+        bindsym $mod+F9 exec obsidian
+        bindsym $mod+F10 exec cursor
+        bindsym $mod+F11 exec $term --hold quarto
+        bindsym $mod+F12 exec $term btop
         bindsym $mod+e exec nautilus
-        bindsym $mod+i exec obsidian
         bindsym $mod+q kill
         bindsym $mod+Shift+q exec ${swaymsg} exit
         bindsym $mod+Shift+r reload
+        bindsym $mod+c move position center
         bindsym $mod+h focus left
-        bindsym $mod+j focus down
-        bindsym $mod+k focus up
         bindsym $mod+l focus right
+        bindsym $mod+Left focus left
+        bindsym $mod+Right focus right
         bindsym $mod+Ctrl+h move left
-        bindsym $mod+Ctrl+j move down
-        bindsym $mod+Ctrl+k move up
         bindsym $mod+Ctrl+l move right
-        bindsym $mod+Alt+h workspace $wsH
-        bindsym $mod+Alt+j workspace $wsJ
-        bindsym $mod+Alt+k workspace $wsK
-        bindsym $mod+Ctrl+Alt+h move container to workspace $wsH
-        bindsym $mod+Ctrl+Alt+j move container to workspace $wsJ
-        bindsym $mod+Ctrl+Alt+k move container to workspace $wsK
-        bindsym $mod+space floating toggle
-        bindsym $mod+Alt+space focus mode_toggle
-        bindsym $mod+f fullscreen toggle
-        bindsym $mod+minus resize shrink width 20 ppt
-        bindsym $mod+equal resize grow width 20 ppt
+        bindsym $mod+Ctrl+Left move left
+        bindsym $mod+Ctrl+Right move right
+        bindsym $mod+k workspace prev
+        bindsym $mod+j workspace next
+        bindsym $mod+Up workspace prev
+        bindsym $mod+Down workspace next
+        bindsym $mod+Ctrl+k move container to workspace prev; workspace prev
+        bindsym $mod+Ctrl+j move container to workspace next; workspace next
+        bindsym $mod+Ctrl+Up move container to workspace prev; workspace prev
+        bindsym $mod+Ctrl+Down move container to workspace next; workspace next
         bindsym $mod+1 workspace $wsH
         bindsym $mod+2 workspace $wsJ
         bindsym $mod+3 workspace $wsK
+        bindsym $mod+4 workspace 4
+        bindsym $mod+5 workspace 5
+        bindsym $mod+6 workspace 6
+        bindsym $mod+7 workspace 7
+        bindsym $mod+8 workspace 8
+        bindsym $mod+9 workspace 9
+        bindsym $mod+0 workspace 10
         bindsym $mod+Shift+1 move container to workspace $wsH
         bindsym $mod+Shift+2 move container to workspace $wsJ
         bindsym $mod+Shift+3 move container to workspace $wsK
-        bindsym $mod+F1 exec $term python
-        bindsym $mod+F2 workspace $wsK; exec env HERMES_HOME=$HOME/Hermes $term --class kitty-drawr hermes
-        bindsym $mod+F3 exec $term yazi
-        bindsym $mod+F4 exec $term
-        bindsym $mod+F5 workspace $wsK; exec $term --class kitty-drawr --directory ~/Dropbox/Projects/Denix hermes chat --toolsets terminal,file
-        bindsym $mod+F6 workspace $wsK; exec $term --class kitty-drawr --directory ~/Dropbox/Projects hermes -p programmer chat --toolsets terminal,file
-        bindsym $mod+F7 workspace $wsK; exec $term --class kitty-drawr --directory ~/Dropbox/Obsidian hermes -p obsidian chat --toolsets terminal,file
-        bindsym $mod+F8 workspace $wsK; exec $term --class kitty-drawr hermes chat
-        bindsym $mod+F9 exec $term
-        bindsym $mod+F10 exec $term htop
-        bindsym $mod+F11 exec $term atop
-        bindsym $mod+F12 exec $term btop
-        bindsym Print exec ${grim} -g "$(${slurp})" "$HOME/Pictures/shot-$(date +%Y%m%d-%H%M%S).png"
+        bindsym $mod+Shift+4 move container to workspace 4
+        bindsym $mod+Shift+5 move container to workspace 5
+        bindsym $mod+Shift+6 move container to workspace 6
+        bindsym $mod+Shift+7 move container to workspace 7
+        bindsym $mod+Shift+8 move container to workspace 8
+        bindsym $mod+Shift+9 move container to workspace 9
+        bindsym $mod+Shift+0 move container to workspace 10
+        bindsym $mod+space floating toggle
+        bindsym $mod+Alt+space focus mode_toggle
+        bindsym $mod+minus resize shrink width 10 ppt
+        bindsym $mod+equal resize grow width 10 ppt
+        bindsym $mod+v resize set width 50 ppt
+        bindsym $mod+Alt+v resize set width 30 ppt
+        bindsym $mod+Shift+v resize set width 70 ppt
+        bindsym $mod+Ctrl+v resize set width 80 ppt
+        bindsym $mod+Alt+f resize set width 100 ppt
+        bindsym $mod+f layout toggle tabbed splith
+        bindsym $mod+Shift+f fullscreen toggle
         bindsym XF86AudioRaiseVolume exec ${wpctl} set-volume @DEFAULT_AUDIO_SINK@ 0.05+
         bindsym XF86AudioLowerVolume exec ${wpctl} set-volume @DEFAULT_AUDIO_SINK@ 0.05-
         bindsym XF86AudioMute exec ${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle

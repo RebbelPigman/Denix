@@ -37,9 +37,31 @@
   };
 
   flake.homeModules.plasma =
-    { pkgs, config, ... }:
+    {
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
     let
       f = self.lib.theme.fonts;
+      kitty = lib.getExe pkgs.kitty;
+      busctl = "${pkgs.systemd}/bin/busctl";
+      kittyDrawr = pkgs.writeShellScript "kitty-drawr" ''
+        ${busctl} --user call org.kde.KWin /KWin org.kde.KWin setCurrentDesktop i 3 >/dev/null 2>&1 || true
+        exec ${kitty} --class kitty-drawr
+      '';
+      kwinRuleOrder = [
+        "niri-floating-terms-calc"
+        "niri-tiled-opacity"
+        "niri-browser"
+        "niri-desk"
+        "niri-drawr-opacity"
+        "niri-drawr-steam"
+        "db7bd38e-f124-4fa7-8109-c20999584e48"
+        "39f71359-d2dc-47bc-bd94-84b57fbf7a65"
+        "086d49aa-4a6d-401c-b1a7-09799ee1306b"
+      ];
     in
     {
       imports = [
@@ -124,12 +146,11 @@
 
         kwin = {
           virtualDesktops = {
-            rows = 4;
+            rows = 3;
             names = [
-              "Web"
-              "Main"
-              "Back"
-              "Term"
+              "Browser"
+              "Desk"
+              "Drawr"
             ];
           };
           effects.hideCursor.enable = true;
@@ -137,47 +158,87 @@
 
         kscreenlocker.timeout = 30;
 
+        hotkeys.commands = {
+          kitty-drawr = {
+            name = "Kitty (Drawr)";
+            key = "Meta+Shift+Return";
+            command = "${kittyDrawr}";
+            logs.enabled = false;
+          };
+          kitty-python = {
+            name = "Kitty Python";
+            key = "Meta+F1";
+            command = "${kitty} python";
+            logs.enabled = false;
+          };
+          kitty-yazi = {
+            name = "Kitty Yazi";
+            key = "Meta+F2";
+            command = "${kitty} yazi";
+            logs.enabled = false;
+          };
+          kitty-quarto = {
+            name = "Kitty Quarto";
+            key = "Meta+F11";
+            command = "${kitty} --hold quarto";
+            logs.enabled = false;
+          };
+          kitty-btop = {
+            name = "Kitty btop";
+            key = "Meta+F12";
+            command = "${kitty} btop";
+            logs.enabled = false;
+          };
+        };
+
         shortcuts = {
           ksmserver."Lock Session" = [
             "Screensaver"
             "Meta+Alt+L"
           ];
           ksmserver."Log Out" = "Ctrl+Alt+Del";
-          "KDE Keyboard Layout Switcher"."Switch to Next Keyboard Layout" = "Meta+Alt+K";
+          "KDE Keyboard Layout Switcher" = {
+            "Switch to Last-Used Keyboard Layout" = [ ];
+            "Switch to Next Keyboard Layout" = "Meta+Alt+K";
+          };
           kaccess."Toggle Screen Reader On and Off" = "Meta+Alt+S";
           kwin = {
             "Activate Window Demanding Attention" = "Meta+Ctrl+A";
             "Edit Tiles" = "Meta+T";
-            Expose = [
-              "Ctrl+F9"
-              "Meta+F9"
-            ];
+            Expose = "Ctrl+F9";
             ExposeAll = [
               "Launch (C)"
               "Ctrl+F10"
-              "Meta+F10"
             ];
-            ExposeClass = [
-              "Ctrl+F7"
-              "Meta+F7"
-            ];
+            ExposeClass = "Ctrl+F7";
             "Grid View" = "Meta+G";
             "Kill Window" = [
               "Meta+Shift+Q"
               "Meta+Ctrl+Esc"
             ];
-            MoveMouseToCenter = "Meta+F6";
-            MoveMouseToFocus = "Meta+F5";
+            MoveMouseToCenter = [ ];
+            MoveMouseToFocus = [ ];
             Overview = "Meta+O";
+            "Show Desktop" = [ ];
             "Suspend Compositing" = "Alt+Shift+F12";
+            "Switch One Desktop Down" = [ ];
+            "Switch One Desktop Up" = [ ];
+            "Switch One Desktop to the Left" = [ ];
+            "Switch One Desktop to the Right" = [ ];
             "Switch Window Down" = "Meta+Alt+Down";
             "Switch Window Left" = "Meta+Alt+Left";
             "Switch Window Right" = "Meta+Alt+Right";
             "Switch Window Up" = "Meta+Alt+Up";
-            "Switch to Desktop 1" = "Meta+F1";
-            "Switch to Desktop 2" = "Ctrl+F2";
-            "Switch to Desktop 3" = "Ctrl+F3";
-            "Switch to Desktop 4" = "Meta+F4";
+            "Switch to Desktop 1" = "Meta+1";
+            "Switch to Desktop 2" = "Meta+2";
+            "Switch to Desktop 3" = "Meta+3";
+            "Switch to Desktop 4" = "Meta+4";
+            "Switch to Desktop 5" = "Meta+5";
+            "Switch to Desktop 6" = "Meta+6";
+            "Switch to Desktop 7" = "Meta+7";
+            "Switch to Desktop 8" = "Meta+8";
+            "Switch to Desktop 9" = "Meta+9";
+            "Switch to Desktop 10" = "Meta+0";
             "Switch to Next Desktop" = [
               "Meta+J"
               "Meta+Down"
@@ -206,20 +267,28 @@
               "Alt+F4"
               "Meta+Q"
             ];
-            "Window Fullscreen" = "Meta+F";
-            "Window Maximize" = "Meta+PgUp";
+            "Window Fullscreen" = "Meta+Shift+F";
+            "Window Maximize" = [
+              "Meta+F"
+              "Meta+PgUp"
+            ];
             "Window Minimize" = "Meta+PgDown";
             "Window One Desktop Down" = "Meta+Ctrl+Shift+Down";
             "Window One Desktop Up" = "Meta+Ctrl+Shift+Up";
             "Window One Desktop to the Left" = "Meta+Ctrl+Shift+Left";
             "Window One Desktop to the Right" = "Meta+Ctrl+Shift+Right";
             "Window Operations Menu" = "Alt+F3";
+            "Window Quick Tile Bottom" = [ ];
+            "Window Quick Tile Left" = [ ];
+            "Window Quick Tile Right" = [ ];
+            "Window Quick Tile Top" = [ ];
             "Window Restore" = "Meta+Backspace";
-            "Window to Next Screen" = "Meta+Shift+Right";
-            "Window to Previous Screen" = "Meta+Shift+Left";
+            "Window to Next Screen" = "Meta+Alt+Shift+Right";
+            "Window to Previous Screen" = "Meta+Alt+Shift+Left";
             disableInputCapture = "Meta+Shift+Esc";
-            view_actual_size = "Meta+0";
-            view_zoom_in = "Meta++";
+            view_actual_size = [ ];
+            view_zoom_in = [ ];
+            view_zoom_out = [ ];
           };
           org_kde_powerdevil.powerProfile = [
             "Battery"
@@ -230,24 +299,32 @@
               "Alt+F1"
               "Meta+Shift+D"
             ];
-            "activate task manager entry 1" = "Meta+1";
-            "activate task manager entry 2" = "Meta+2";
-            "activate task manager entry 3" = "Meta+3";
-            "activate task manager entry 4" = "Meta+4";
-            "activate task manager entry 5" = "Meta+5";
-            "activate task manager entry 6" = "Meta+6";
-            "activate task manager entry 7" = "Meta+7";
-            "activate task manager entry 8" = "Meta+8";
-            "activate task manager entry 9" = "Meta+9";
+            "activate task manager entry 1" = [ ];
+            "activate task manager entry 2" = [ ];
+            "activate task manager entry 3" = [ ];
+            "activate task manager entry 4" = [ ];
+            "activate task manager entry 5" = [ ];
+            "activate task manager entry 6" = [ ];
+            "activate task manager entry 7" = [ ];
+            "activate task manager entry 8" = [ ];
+            "activate task manager entry 9" = [ ];
             clipboard_action = "Meta+Ctrl+X";
             cycle-panels = "Meta+Alt+P";
             "next activity" = "Meta+A";
             "previous activity" = "Meta+Shift+A";
             "show dashboard" = "Ctrl+F12";
-            show-on-mouse-pos = "Meta+V";
+            show-on-mouse-pos = [ ];
           };
           "services/kitty.desktop"._launch = "Meta+Return";
           "services/org.kde.krunner.desktop"._launch = "Meta+D";
+          "services/qalculate-gtk.desktop"._launch = "Meta+F3";
+          "services/grok-bot.desktop"._launch = "Meta+F4";
+          "services/org.qutebrowser.qutebrowser.desktop"._launch = "Meta+F5";
+          "services/brave-browser.desktop"._launch = "Meta+F6";
+          "services/google-chrome.desktop"._launch = "Meta+F7";
+          "services/md.obsidian.Obsidian.desktop"._launch = "Meta+F9";
+          "services/cursor.desktop"._launch = "Meta+F10";
+          "services/org.gnome.Nautilus.desktop"._launch = "Meta+E";
         };
 
         configFile = {
@@ -284,10 +361,80 @@
           katerc."KTextEditor Renderer"."Color Theme" = "Catppuccin Mocha";
           plasma-localerc.Formats.LANG = "en_ZA.UTF-8";
 
-          # Opacity + kitty placement from the live kwinrulesrc dump.
+          # Window rules matching Niri (desktops, opacity, floating geometry) + KDE app opacity.
+          # KWin 6 reads [General] Order when present; keep Order, rules, and count in sync.
           kwinrulesrc.General = {
-            count = 6;
-            rules = "db7bd38e-f124-4fa7-8109-c20999584e48,39f71359-d2dc-47bc-bd94-84b57fbf7a65,086d49aa-4a6d-401c-b1a7-09799ee1306b,e2798c88-f00a-448d-ab98-714736a2b9aa,74a64d3d-8d3e-4cc6-a2fb-43c4db39895e,b3eaf168-3e12-417b-b04c-66c4a342afd4";
+            count = builtins.length kwinRuleOrder;
+            rules = lib.concatStringsSep "," kwinRuleOrder;
+            Order = lib.concatStringsSep "," kwinRuleOrder;
+          };
+          kwinrulesrc."niri-floating-terms-calc" = {
+            Description = "Niri mirror: kitty + qalculate-gtk (60x80 centered, 90% opacity)";
+            opacityactive = 90;
+            opacityactiverule = 2;
+            opacityinactive = 90;
+            opacityinactiverule = 2;
+            placement = 4;
+            placementrule = 3;
+            size = "1152,864";
+            sizerule = 3;
+            wmclass = "^(kitty|qalculate-gtk)$";
+            wmclasscomplete = false;
+            wmclassmatch = 3;
+          };
+          kwinrulesrc."niri-tiled-opacity" = {
+            Description = "Niri mirror: anki + Nautilus + kate (90% opacity)";
+            opacityactive = 90;
+            opacityactiverule = 2;
+            opacityinactive = 90;
+            opacityinactiverule = 2;
+            wmclass = "^(anki|org\\.gnome\\.Nautilus|org\\.kde\\.kate)$";
+            wmclasscomplete = false;
+            wmclassmatch = 3;
+          };
+          kwinrulesrc."niri-browser" = {
+            Description = "Niri mirror: Brave + Chrome on Browser";
+            desktops = "Desktop_1";
+            desktopsrule = 3;
+            wmclass = "^(brave-browser|google-chrome)$";
+            wmclasscomplete = false;
+            wmclassmatch = 3;
+          };
+          kwinrulesrc."niri-desk" = {
+            Description = "Niri mirror: Obsidian + qutebrowser + qute-* + Cursor on Desk (max, 90% opacity)";
+            desktops = "Desktop_2";
+            desktopsrule = 3;
+            maximizehoriz = true;
+            maximizehorizrule = 3;
+            maximizevert = true;
+            maximizevertrule = 3;
+            opacityactive = 90;
+            opacityactiverule = 2;
+            opacityinactive = 90;
+            opacityinactiverule = 2;
+            wmclass = "^(md\\.obsidian\\.Obsidian|md\\.Obsidian|obsidian|org\\.qutebrowser\\.qutebrowser|qute-.*|[Cc]ursor)$";
+            wmclasscomplete = false;
+            wmclassmatch = 3;
+          };
+          kwinrulesrc."niri-drawr-opacity" = {
+            Description = "Niri mirror: kitty-drawr + vesktop + grok-bot on Drawr (90% opacity)";
+            desktops = "Desktop_3";
+            desktopsrule = 3;
+            opacityactive = 90;
+            opacityactiverule = 2;
+            opacityinactive = 90;
+            opacityinactiverule = 2;
+            wmclass = "^(kitty-drawr|vesktop|grok-bot)$";
+            wmclasscomplete = false;
+            wmclassmatch = 3;
+          };
+          kwinrulesrc."niri-drawr-steam" = {
+            Description = "Niri mirror: Steam on Drawr";
+            desktops = "Desktop_3";
+            desktopsrule = 3;
+            wmclass = "^steam$";
+            wmclasscomplete = false;
+            wmclassmatch = 3;
           };
           kwinrulesrc."db7bd38e-f124-4fa7-8109-c20999584e48" = {
             Description = "Application settings for org.kde.konsole";
@@ -316,38 +463,6 @@
             opacityinactive = 80;
             opacityinactiverule = 2;
             wmclass = "okular org.kde.okular";
-            wmclasscomplete = true;
-            wmclassmatch = 1;
-          };
-          kwinrulesrc."e2798c88-f00a-448d-ab98-714736a2b9aa" = {
-            Description = "Application settings for anki";
-            opacityactive = 90;
-            opacityactiverule = 2;
-            opacityinactive = 70;
-            opacityinactiverule = 2;
-            wmclass = "anki";
-            wmclassmatch = 1;
-          };
-          kwinrulesrc."74a64d3d-8d3e-4cc6-a2fb-43c4db39895e" = {
-            Description = "Application settings for kitty";
-            opacityactive = 90;
-            opacityactiverule = 2;
-            opacityinactive = 50;
-            opacityinactiverule = 2;
-            position = "320,60";
-            positionrule = 3;
-            size = "1280,960";
-            sizerule = 3;
-            wmclass = "kitty";
-            wmclassmatch = 1;
-          };
-          kwinrulesrc."b3eaf168-3e12-417b-b04c-66c4a342afd4" = {
-            Description = "Application settings for obsidian";
-            opacityactive = 90;
-            opacityactiverule = 2;
-            opacityinactive = 70;
-            opacityinactiverule = 2;
-            wmclass = "electron obsidian";
             wmclasscomplete = true;
             wmclassmatch = 1;
           };

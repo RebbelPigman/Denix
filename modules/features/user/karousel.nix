@@ -52,9 +52,20 @@
         ];
         karousel-column-toggle-stacked = "Meta+X";
         karousel-column-width-decrease = "Meta+-";
-        karousel-column-width-increase = "Meta+Ctrl++";
+        karousel-column-width-increase = "Meta+=";
+        karousel-column-width-maximize = "Meta+Alt+F";
         karousel-columns-squeeze-right = "Meta+Ctrl+D";
-        karousel-cycle-preset-widths = "Meta+=";
+        karousel-cycle-preset-widths = "Meta+V";
+        karousel-cycle-preset-widths-reverse = "Meta+Alt+V";
+        karousel-focus-1 = [ ];
+        karousel-focus-2 = [ ];
+        karousel-focus-3 = [ ];
+        karousel-focus-4 = [ ];
+        karousel-focus-5 = [ ];
+        karousel-focus-6 = [ ];
+        karousel-focus-7 = [ ];
+        karousel-focus-8 = [ ];
+        karousel-focus-9 = [ ];
         karousel-focus-end = "Meta+End";
         karousel-focus-left = [
           "Meta+H"
@@ -86,6 +97,14 @@
         karousel-tail-move-to-desktop-11 = "Meta+Ctrl+Alt+Shift+F11";
         karousel-tail-move-to-desktop-12 = "Meta+Ctrl+Alt+Shift+F12";
         karousel-window-move-end = "Meta+Shift+End";
+        karousel-window-move-left = [
+          "Meta+Shift+H"
+          "Meta+Shift+Left"
+        ];
+        karousel-window-move-right = [
+          "Meta+Shift+L"
+          "Meta+Shift+Right"
+        ];
         karousel-window-move-start = "Meta+Shift+Home";
         karousel-window-move-to-column-1 = "Meta+Shift+1";
         karousel-window-move-to-column-2 = "Meta+Shift+2";
@@ -113,7 +132,7 @@
           gapsOuterRight = 32;
           gapsOuterTop = 8;
           gestureScrollInvert = true;
-          presetWidths = "30%, 50%, 70%, 85%, 100%";
+          presetWidths = "30%, 50%, 70%, 80%, 85%, 100%";
           windowRules = ''
             [
                 {
@@ -154,8 +173,28 @@
                     "tile": false
                 },
                 {
-                    "class": "kitty",
+                    "class": "^kitty$",
                     "tile": false
+                },
+                {
+                    "class": "^qalculate-gtk$",
+                    "tile": false
+                },
+                {
+                    "class": "^mpv$",
+                    "tile": false
+                },
+                {
+                    "class": "^imv$",
+                    "tile": false
+                },
+                {
+                    "class": "^kitty-drawr$",
+                    "tile": true
+                },
+                {
+                    "class": "^(anki|org\\.gnome\\.Nautilus|org\\.kde\\.kate|vesktop|grok-bot)$",
+                    "tile": true
                 },
                 {
                     "class": "steam",
