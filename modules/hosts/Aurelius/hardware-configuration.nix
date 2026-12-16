@@ -17,6 +17,7 @@
         "nvme"
         "xhci_pci"
         "usb_storage"
+        "usbhid"
         "sd_mod"
         "sdhci_pci"
       ];
@@ -24,13 +25,53 @@
       boot.kernelModules = [ "kvm-amd" ];
       boot.extraModulePackages = [ ];
 
+      boot.initrd.luks.devices."cryptroot" = {
+        device = "/dev/disk/by-uuid/2bc8b2c9-9cf5-425c-9b36-9ebddc5e2fc1";
+        allowDiscards = true;
+      };
+
       fileSystems."/" = {
-        device = "/dev/disk/by-uuid/c734e630-1f8e-4d5c-a540-1e8a6e8d5c50";
-        fsType = "ext4";
+        device = "/dev/mapper/cryptroot";
+        fsType = "btrfs";
+        options = [
+          "subvol=@"
+          "compress=zstd"
+          "noatime"
+        ];
+      };
+
+      fileSystems."/home" = {
+        device = "/dev/mapper/cryptroot";
+        fsType = "btrfs";
+        options = [
+          "subvol=@home"
+          "compress=zstd"
+          "noatime"
+        ];
+      };
+
+      fileSystems."/nix" = {
+        device = "/dev/mapper/cryptroot";
+        fsType = "btrfs";
+        options = [
+          "subvol=@nix"
+          "compress=zstd"
+          "noatime"
+        ];
+      };
+
+      fileSystems."/var/log" = {
+        device = "/dev/mapper/cryptroot";
+        fsType = "btrfs";
+        options = [
+          "subvol=@log"
+          "compress=zstd"
+          "noatime"
+        ];
       };
 
       fileSystems."/boot" = {
-        device = "/dev/disk/by-uuid/B592-A218";
+        device = "/dev/disk/by-uuid/EEE1-459A";
         fsType = "vfat";
         options = [
           "fmask=0077"
