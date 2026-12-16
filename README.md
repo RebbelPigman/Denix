@@ -96,7 +96,7 @@ modules/
       windows.nix                    # nixosModules.windows — VirtualBox + Windows 11 Pro VM (unimported)
       workstation.nix                # nixosModules.workstation — EFI systemd-boot, latest kernel, linger, BT, PipeWire, printing, power
     user/                            # homeModules.*
-      agents.nix                     # Grok Bot + Claude Code + Antigravity CLI (imports cursor)
+      agents.nix                     # Grok Bot + Claude Code + Antigravity CLI + Herdr (imports cursor)
       catfish.nix                    # shared fish + kitty + neovim checkout + visidata
       cursor.nix                     # wrapped Cursor IDE + extensions + settings/keybindings
       denix.nix                      # homeModules.denix — shared denix.flakePath option (deduplicated via key)
@@ -210,7 +210,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | `catfish` | `fish` (aliases `ff`/`yz`/`vi`/`vim`, abbrs `nixos-test`, `nixos-switch`, `git-acp`, Hermes launchers), `kitty` (`shell = "fish"`, Catppuccin Mocha, tall layout/maps), `neovim` (activation clones/fast-forwards `RebbelPigman/nvim` into `~/.config/nvim`), `visidata` + `.visidatarc` | Abbrs use `denix.flakePath` and assume hostname equals flake attr |
 | `tela` | GTK `adw-gtk3-dark` + `Tela-circle-dark`, Qt `qt6ct`/`qt5ct` Fusion setup referencing Noctalia's `qt6ct/colors/noctalia.conf`, forces `QT_QPA_PLATFORMTHEME=qt6ct` | Activation overwrites `qt6ct.conf` / `qt5ct.conf` every run (leave `colors/noctalia.conf` unmanaged). Import once on niri hosts only |
 | `hermes` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, `limpmode-{on,off}` timers (19:00 / 07:00 SAST, `Persistent=false`, calls external `~/Dropbox/AgentGarden/Scripts/limpMode.sh`) | Pulls `agents`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
-| `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`) | Pulls `cursor`. Do not import alongside `hermes` |
+| `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`), `herdr` | Pulls `cursor`. Do not import alongside `hermes` |
 | `cursor` | `code-cursor` (`--classic`) wrapped with Catppuccin Mocha, Google Antigravity, VSCodeVim, `anysphere.remote-ssh` (Cursor gallery), and `anthropic.claude-code` (nixpkgs); manages `~/.config/Cursor/User/{settings,keybindings}.json` (theme, fish terminal, `alt+l`); removes stale `~/.gemini/bin/agy` override symlinks | Imported by `agents`. Pair with `nixosModules.nixLd` so Google Antigravity's downloaded backend can execute |
 | `jupyter` | Unified `python3.withPackages` env (JupyterLab, numpy/pandas/polars/pyarrow/scipy/statsmodels/sympy/scikit-learn/matplotlib/seaborn/plotly, `jupyterlab-vim`, `catppuccin-jupyterlab` 0.2.5 wheel), `overrides.json` (Mocha mauve, side-by-side), `jupyter-lab-desktop` (`127.0.0.1` + `qute-app jupyter` in passthrough mode) + desktop entry | Saved settings under `~/.jupyter/lab/user-settings` still win over `overrides.json` |
 | `quarto` | `pkgs.quarto` publishing CLI | Bound to `Mod+F11` in `niri.nix` |
