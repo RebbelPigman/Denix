@@ -4,7 +4,7 @@
   #   imports = [ self.homeModules.catfish self.homeModules.hermes ];
   # Do not also import agents. This module already pulls it in.
   # Do not also add this to home-manager.sharedModules.
-  # Limp-mode: only the 07:00 limpmode-off timer remains (Persistent=false). limp-mode-on removed 2026-12-15 by Rebb's order.
+  # Limp-mode: both timers removed (limp mode off permanently). limpmode-on removed 2026-12-15, limpmode-off removed 2026-12-17 by Rebb's order.
   #
   # Host NixOS module still needs:
   #   users.users.rebb.linger = true;
@@ -112,34 +112,6 @@
             grok-4.6: low
             grok-4.7: medium
       '';
-      limp = "${config.home.homeDirectory}/Dropbox/AgentGarden/Scripts/limpMode.sh";
-      mkLimpWrapper =
-        action:
-        pkgs.writeShellApplication {
-          name = "limpmode-${action}";
-          runtimeInputs = [
-            pkgs.bash
-            pkgs.coreutils
-            pkgs.git
-            pkgs.gnugrep
-            pkgs.python3
-            pkgs.systemd
-          ];
-          text = ''
-            export PATH="/run/wrappers/bin:/run/current-system/sw/bin:/etc/profiles/per-user/${config.home.username}/bin:${config.home.homeDirectory}/.nix-profile/bin:$PATH"
-            export HOME="${config.home.homeDirectory}"
-            export HERMES_HOME="${hermesHome}"
-            exec ${pkgs.bash}/bin/bash ${lib.escapeShellArg limp} ${action}
-          '';
-        };
-      mkLimpService = action: {
-        Unit.Description = "Agent Garden limp mode ${action}";
-        Service = {
-          Type = "oneshot";
-          ExecStart = "${mkLimpWrapper action}/bin/limpmode-${action}";
-          TimeoutStartSec = "10min";
-        };
-      };
     in
     {
       imports = [
@@ -250,17 +222,6 @@
           WorkingDirectory = hermesHome;
         };
         Install.WantedBy = [ "default.target" ];
-      };
-
-      systemd.user.services.limpmode-off = mkLimpService "off";
-      systemd.user.timers.limpmode-off = {
-        Unit.Description = "Limp mode off at 07:00 SAST";
-        Timer = {
-          OnCalendar = "*-*-* 07:00:00 Africa/Johannesburg";
-          Persistent = false;
-          Unit = "limpmode-off.service";
-        };
-        Install.WantedBy = [ "timers.target" ];
       };
 
       home.activation.hermesDirs = config.lib.dag.entryAfter [ "writeBoundary" ] ''
