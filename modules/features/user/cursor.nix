@@ -10,7 +10,7 @@
   # is pinned here. Microsoft's ms-vscode-remote.remote-ssh refuses to
   # activate on non-Microsoft-branded builds, Cursor included.
   # homeModules.agents imports this. Do not also import it from a host
-  # that already imports agents or hermes.
+  # that already imports agents or agentgarden.
   flake.homeModules.cursor = { pkgs, config, ... }: {
     home.packages = [
       (pkgs.vscode-with-extensions.override {

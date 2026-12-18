@@ -1,8 +1,8 @@
 { self, inputs, ... }: {
   # Agent packages: Grok Bot, Claude Code, Antigravity CLI, and Herdr.
-  # homeModules.hermes imports this. aureliusHome imports it directly
-  # (Aurelius does not import hermes). Do not also import it from a host
-  # that already imports hermes, and do not add it to home-manager.sharedModules.
+  # homeModules.agentgarden imports this. aureliusHome imports it directly
+  # (Aurelius does not import agentgarden). Do not also import it from a host
+  # that already imports agentgarden, and do not add it to home-manager.sharedModules.
   #
   # Grok Bot comes from the flake input grok-bot (github:jordangarrison/grok-bot-flake).
   # Claude Code is pkgs.claude-code from nixpkgs (unfree: native binary, fetched

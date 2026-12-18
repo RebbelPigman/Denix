@@ -2,7 +2,7 @@
 {
   # Shared Home Manager options for Denix paths.
   # Deduplicated via top-level `key` so myHomeManager (NixOS) and standalone
-  # homeModules (catfish, hermes) can all import it safely.
+  # homeModules (catfish, agentgarden) can all import it safely.
   flake.homeModules.denix = {
     key = "denix-home-options";
     imports = [

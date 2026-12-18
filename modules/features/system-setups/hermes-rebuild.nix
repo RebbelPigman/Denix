@@ -1,6 +1,6 @@
 { ... }: {
   # Passwordless rebuild for the Hermes agent (no TTY / askpass).
-  # Import from a host that already runs homeModules.hermes:
+  # Import from a host that already runs homeModules.agentgarden:
   #   self.nixosModules.hermesRebuild
   #
   # Never pass --sudo. That wraps activation as `sudo env -i … systemd-run …`,

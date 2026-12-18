@@ -96,12 +96,12 @@ modules/
       windows.nix                    # nixosModules.windows — VirtualBox + Windows 11 Pro VM (unimported)
       workstation.nix                # nixosModules.workstation — EFI systemd-boot, latest kernel, linger, BT, PipeWire, printing, power
     user/                            # homeModules.*
+      agentgarden.nix                # Hermes Agent + proxy + dashboard (imports agents)
       agents.nix                     # Grok Bot + Claude Code + Antigravity CLI + Herdr (imports cursor)
       catfish.nix                    # shared fish + kitty + neovim checkout + visidata
       cursor.nix                     # wrapped Cursor IDE + extensions + settings/keybindings
       denix.nix                      # homeModules.denix — shared denix.flakePath option (deduplicated via key)
       hermes-catppuccin/             # Hermes CLI skin + dashboard theme YAML
-      hermes.nix                     # Hermes Agent + proxy + dashboard (imports agents)
       jupyter.nix                    # JupyterLab + scientific Python env + qute-app launcher
       karousel.nix                   # homeModules.karousel — Karousel shortcuts + kwinrc
       lan-ssh-client.nix             # homeModules.lanSshClient + homeModules.hermesRemoteWebui
@@ -131,13 +131,13 @@ System:
                 └──▶ home-manager.sharedModules: [ homeModules.plasma, homeModules.karousel ]
 
 User:
-  hermes ──▶ agents ──▶ cursor
+  agentgarden ──▶ agents ──▶ cursor
 ```
 
 Rules that fall out of that graph:
 
 - **Import `core` directly only on hosts without `desk` or `office`** (`Acetus`, `Default`). Never import `sway` directly on any host.
-- **Never import `agents` or `cursor` alongside `hermes`** (`hermes` pulls both in).
+- **Never import `agents` or `cursor` alongside `agentgarden`** (`agentgarden` pulls both in).
 - **Keep Plasma and Niri user themes separate.** `nixosModules.plasma` attaches `homeModules.{plasma,karousel}` via `home-manager.sharedModules` (which standalone `home-manager switch` does not see). Keep `office`/`plasma`/`karousel` off niri hosts, and keep `tela` off Plasma hosts and off `sharedModules` (`gtk.iconTheme.package` is not merge-safe if attached twice).
 
 ### System activation — `hosts/<Host>/configuration.nix`
@@ -206,11 +206,11 @@ flake.homeModules.aureliusHome = { ... }: {
 
 | Module | What it provides | Key caveats / notes |
 | --- | --- | --- |
-| `denix` | Declares Home Manager `options.denix.flakePath` (default `"${config.home.homeDirectory}/Dropbox/Projects/Denix"`) | Deduplicated via `key`; imported by `myHomeManager`, `catfish`, and `hermes` so standalone HM works too |
+| `denix` | Declares Home Manager `options.denix.flakePath` (default `"${config.home.homeDirectory}/Dropbox/Projects/Denix"`) | Deduplicated via `key`; imported by `myHomeManager`, `catfish`, and `agentgarden` so standalone HM works too |
 | `catfish` | `fish` (aliases `ff`/`yz`/`vi`/`vim`, abbrs `nixos-test`, `nixos-switch`, `git-acp`, Hermes launchers), `kitty` (`shell = "fish"`, Catppuccin Mocha, tall layout/maps), `neovim` (activation clones/fast-forwards `RebbelPigman/nvim` into `~/.config/nvim`), `visidata` + `.visidatarc` | Abbrs use `denix.flakePath` and assume hostname equals flake attr |
 | `tela` | GTK `adw-gtk3-dark` + `Tela-circle-dark`, Qt `qt6ct`/`qt5ct` Fusion setup referencing Noctalia's `qt6ct/colors/noctalia.conf`, forces `QT_QPA_PLATFORMTHEME=qt6ct` | Activation overwrites `qt6ct.conf` / `qt5ct.conf` every run (leave `colors/noctalia.conf` unmanaged). Import once on niri hosts only |
-| `hermes` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, limp-mode timers removed (`limpmode-on` 2026-12-15, `limpmode-off` 2026-12-17; limp mode off permanently, external `~/Dropbox/AgentGarden/Scripts/limpMode.sh` left for manual use) | Pulls `agents`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
-| `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`), `herdr` | Pulls `cursor`. Do not import alongside `hermes` |
+| `agentgarden` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, limp-mode timers removed (`limpmode-on` 2026-12-15, `limpmode-off` 2026-12-17; limp mode off permanently, external `~/Dropbox/AgentGarden/Scripts/limpMode.sh` left for manual use) | Pulls `agents`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
+| `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`), `herdr` | Pulls `cursor`. Do not import alongside `agentgarden` |
 | `cursor` | `code-cursor` (`--classic`) wrapped with Catppuccin Mocha, Google Antigravity, VSCodeVim, `anysphere.remote-ssh` (Cursor gallery), and `anthropic.claude-code` (nixpkgs); manages `~/.config/Cursor/User/{settings,keybindings}.json` (theme, fish terminal, `alt+l`); removes stale `~/.gemini/bin/agy` override symlinks | Imported by `agents`. Pair with `nixosModules.nixLd` so Google Antigravity's downloaded backend can execute |
 | `jupyter` | Unified `python3.withPackages` env (JupyterLab, numpy/pandas/polars/pyarrow/scipy/statsmodels/sympy/scikit-learn/matplotlib/seaborn/plotly, `jupyterlab-vim`, `catppuccin-jupyterlab` 0.2.5 wheel), `overrides.json` (Mocha mauve, side-by-side), `jupyter-lab-desktop` (`127.0.0.1` + `qute-app jupyter` in passthrough mode) + desktop entry | Saved settings under `~/.jupyter/lab/user-settings` still win over `overrides.json` |
 | `quarto` | `pkgs.quarto` publishing CLI | Bound to `Mod+F11` in `niri.nix` |
@@ -224,7 +224,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
 | **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `lanSsh`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
-| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `hermesRebuild`, `lanSsh` | `catfish`, `hermes`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
+| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `hermesRebuild`, `lanSsh` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
 | **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
 
@@ -296,7 +296,7 @@ bash /tmp/bootstrap-unison.sh
 1. Copy `modules/hosts/Default/` to `modules/hosts/<Name>/` and rename all exported attrs (`nixosConfigurations.<Name>`, `nixosModules.<name>Configuration`, `nixosModules.<name>Hardware`, unique `homeModules.<name>Home`).
 2. Wrap a real `nixos-generate-config` output inside `flake.nixosModules.<name>Hardware`.
 3. In `configuration.nix`, import hardware + `myHomeManager` + one base stack (see below), and set `networking.hostName = "<Name>"` to match the flake attr.
-4. In `home.nix`, import user modules (`catfish`, plus `tela` on niri, `hermes` only if `linger = true`), set `home.stateVersion`, and if importing `lanSshClient`, add a `programs.ssh.settings."github.com"` block.
+4. In `home.nix`, import user modules (`catfish`, plus `tela` on niri, `agentgarden` only if `linger = true`), set `home.stateVersion`, and if importing `lanSshClient`, add a `programs.ssh.settings."github.com"` block.
 5. `git add` the new files, then `nixos-rebuild switch --sudo --flake .#<Name>`.
 
 Suggested stacks (do not also import `core` when importing `desk` or `office`, and never import `sway` directly):
@@ -317,7 +317,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 ## Caveats
 
 - **Default host is a template.** `defaultHardware` sets a placeholder root filesystem (`/dev/disk/by-label/nixos`) so `nix flake check` evaluates cleanly; always replace it with real `nixos-generate-config` output before installing.
-- **Hermes linger & revision.** Hosts running `homeModules.hermes` must set `users.users.<name>.linger = true`. `denix-rebuild` evaluates upstream Hermes HEAD, whereas plain `nixos-rebuild` and the Sunday timer use `flake.lock` (so Sunday's switch can roll Hermes back to the locked rev).
+- **Hermes linger & revision.** Hosts running `homeModules.agentgarden` must set `users.users.<name>.linger = true`. `denix-rebuild` evaluates upstream Hermes HEAD, whereas plain `nixos-rebuild` and the Sunday timer use `flake.lock` (so Sunday's switch can roll Hermes back to the locked rev).
 - **Garbage collection.** There is no `nix.gc`; GC runs only via `denix-gc` on each core host's Sunday timer (or manually).
 - **Evaluation sees git.** Untracked files under `modules/` are invisible to `import-tree`.
 
@@ -349,7 +349,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Unison stock-installer bootstrap | `scripts/bootstrap-unison.sh` |
 | Shared fish + kitty + nvim + visidata | `modules/features/user/catfish.nix` |
 | GTK/Qt icons & qt6ct on niri | `modules/features/user/tela.nix` |
-| Hermes agent / proxy / dashboard | `modules/features/user/hermes.nix` |
+| Agent Garden / Hermes agent / proxy / dashboard | `modules/features/user/agentgarden.nix` |
 | Hermes skin / dashboard theme | `modules/features/user/hermes-catppuccin/` |
 | Grok Bot / Claude Code / Antigravity CLI | `modules/features/user/agents.nix` |
 | Cursor IDE / extensions / settings | `modules/features/user/cursor.nix` |

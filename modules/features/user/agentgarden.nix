@@ -1,7 +1,7 @@
 { self, inputs, ... }: {
-  # Hermes Agent + SuperGrok OAuth. Grok Bot + Claude Code are homeModules.agents, imported here.
+  # Agent Garden: Hermes Agent + SuperGrok OAuth. Imports homeModules.agents (Grok Bot, Claude Code, Antigravity CLI, Herdr, Cursor).
   # Import once from a host home module (unisonHome):
-  #   imports = [ self.homeModules.catfish self.homeModules.hermes ];
+  #   imports = [ self.homeModules.catfish self.homeModules.agentgarden ];
   # Do not also import agents. This module already pulls it in.
   # Do not also add this to home-manager.sharedModules.
   # Limp-mode: both timers removed (limp mode off permanently). limpmode-on removed 2026-12-15, limpmode-off removed 2026-12-17 by Rebb's order.
@@ -24,7 +24,7 @@
   # on the local CLI/TUI. systemd WorkingDirectory stays $HOME so the
   # gateway unit still has an absolute path.
   # Shared Home Manager helper for Hermes qute-app dashboard launchers
-  # (used by both homeModules.hermes and homeModules.hermesRemoteWebui).
+  # (used by both homeModules.agentgarden and homeModules.hermesRemoteWebui).
   flake.lib.mkHermesDashboard =
     {
       binName,
@@ -84,7 +84,7 @@
       };
     };
 
-  flake.homeModules.hermes =
+  flake.homeModules.agentgarden =
     {
       pkgs,
       config,

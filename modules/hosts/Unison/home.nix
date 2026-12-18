@@ -36,7 +36,7 @@
     {
       imports = [
         self.homeModules.catfish
-        self.homeModules.hermes
+        self.homeModules.agentgarden
         self.homeModules.jupyter
         self.homeModules.lanSshClient
       ];
