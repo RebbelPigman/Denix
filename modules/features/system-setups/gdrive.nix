@@ -1,70 +1,80 @@
 { ... }:
 {
-  # Google Drive via rclone FUSE mount on the HDD (/mnt/hdd/GDrive) with VFS
-  # cache stored on the HDD (/mnt/hdd/.cache/rclone). Requires an authenticated
-  # `gdrive` remote in ~/.config/rclone/rclone.conf (`rclone config`); until
-  # present, ExecCondition skips the unit cleanly without failing activation.
+  # Local two-way mirror of Google Drive on the HDD (/mnt/hdd/GDrive) synced
+  # every 5 minutes via `rclone bisync`. Requires an authenticated `gdrive`
+  # remote in ~/.config/rclone/rclone.conf (`rclone config`); until present,
+  # ExecCondition skips the unit cleanly without failing activation.
   flake.nixosModules.gdrive =
     { config, pkgs, ... }:
     let
       user = config.denix.user;
       rcloneConf = "/home/${user}/.config/rclone/rclone.conf";
-      mountPoint = "/mnt/hdd/GDrive";
-      cacheDir = "/mnt/hdd/.cache/rclone";
-      mountScript = pkgs.writeShellScript "rclone-gdrive-mount" ''
-        export PATH="/run/wrappers/bin:${pkgs.fuse3}/bin:$PATH"
-        exec ${pkgs.rclone}/bin/rclone mount gdrive: ${mountPoint} \
-          --config ${rcloneConf} \
-          --cache-dir ${cacheDir} \
-          --allow-other \
-          --vfs-cache-mode full \
-          --vfs-cache-max-size 100G \
-          --vfs-cache-max-age 72h \
-          --dir-cache-time 5m \
-          --poll-interval 1m \
-          --umask 002
-      '';
-      reloadNfs = pkgs.writeShellScript "rclone-gdrive-reload-nfs" ''
-        if ${pkgs.systemd}/bin/systemctl is-active -q nfs-server.service; then
-          ${pkgs.nfs-utils}/bin/exportfs -ra
+      localDir = "/mnt/hdd/GDrive";
+      workDir = "/mnt/hdd/.cache/rclone/bisync";
+      bisyncScript = pkgs.writeShellScript "rclone-gdrive-bisync" ''
+        set -euo pipefail
+        common=(
+          --config ${rcloneConf}
+          --workdir ${workDir}
+          --drive-skip-gdocs
+          --create-empty-src-dirs
+          --resilient
+          --recover
+          --max-lock 30m
+          --conflict-resolve newer
+          --conflict-loser num
+          --fast-list
+          --transfers 8
+          --checkers 16
+        )
+        # First run seeds from gdrive: (path2) so an empty local dir never deletes cloud files.
+        shopt -s nullglob
+        lst=("${workDir}"/*.lst)
+        if (( ''${#lst[@]} == 0 )); then
+          exec ${pkgs.rclone}/bin/rclone bisync ${localDir} gdrive: \
+            "''${common[@]}" \
+            --resync \
+            --resync-mode path2
         fi
+        exec ${pkgs.rclone}/bin/rclone bisync ${localDir} gdrive: "''${common[@]}"
       '';
     in
     {
       environment.systemPackages = [ pkgs.rclone ];
 
-      # Required for rclone `--allow-other` so kernel nfsd can export the FUSE mount.
-      programs.fuse.userAllowOther = true;
-
       systemd.tmpfiles.rules = [
-        "d ${mountPoint} 0755 ${user} users -"
+        "d ${localDir} 0755 ${user} users -"
         "d /mnt/hdd/.cache 0755 ${user} users -"
-        "d ${cacheDir} 0755 ${user} users -"
+        "d /mnt/hdd/.cache/rclone 0755 ${user} users -"
+        "d ${workDir} 0755 ${user} users -"
       ];
 
-      systemd.services.rclone-gdrive = {
-        description = "rclone Google Drive mount (${mountPoint})";
+      systemd.services.rclone-gdrive-bisync = {
+        description = "rclone Google Drive two-way sync (${localDir})";
         after = [
           "network-online.target"
           "mnt-hdd.mount"
         ];
         wants = [ "network-online.target" ];
-        before = [ "nfs-server.service" ];
-        wantedBy = [ "multi-user.target" ];
         unitConfig = {
           RequiresMountsFor = [ "/mnt/hdd" ];
         };
         serviceConfig = {
-          Type = "notify";
+          Type = "oneshot";
           User = user;
           Group = "users";
           ExecCondition = "${pkgs.bash}/bin/bash -c '${pkgs.rclone}/bin/rclone --config ${rcloneConf} listremotes 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qx gdrive:'";
-          ExecStart = "${mountScript}";
-          ExecStartPost = "+${reloadNfs}";
-          ExecStop = "-/run/wrappers/bin/fusermount3 -u ${mountPoint}";
-          Restart = "on-failure";
-          RestartSec = "10s";
-          TimeoutStopSec = "30s";
+          ExecStart = "${bisyncScript}";
+        };
+      };
+
+      systemd.timers.rclone-gdrive-bisync = {
+        description = "Periodic rclone Google Drive bisync (${localDir})";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "2m";
+          OnUnitInactiveSec = "5m";
+          Persistent = true;
         };
       };
     };

@@ -84,7 +84,7 @@ modules/
       denix-weekly-switch.nix        # Sunday 20:00 self-switch + denix-gc (imported by core)
       desk.nix                       # DE-agnostic GUI stack (imports core)
       game.nix                       # Steam, Proton-GE, gamescope, gamemode, Heroic, Vesktop (as Discord), Prism
-      gdrive.nix                     # nixosModules.gdrive — rclone Google Drive FUSE mount (/mnt/hdd/GDrive) + HDD VFS cache
+      gdrive.nix                     # nixosModules.gdrive — rclone Google Drive two-way bisync (/mnt/hdd/GDrive, 5-min timer)
       hermes-rebuild.nix             # nixosModules.hermesRebuild — denix-rebuild (Unison)
       home-manager.nix               # nixosModules.myHomeManager
       karousel.nix                   # nixosModules.karousel (system packages)
@@ -197,8 +197,8 @@ flake.homeModules.aureliusHome = { ... }: {
 | `game` | Steam (Remote Play + LAN transfer firewall open, dedicated server closed, `proton-ge-bin`), `gamescope`, `gamemode`, Heroic, Vesktop (with `hiPrio` desktop entry named `Discord`), Prism Launcher, `pipewire.alsa.support32Bit` | Hosts still enable PipeWire themselves |
 | `myHomeManager` | NixOS Home Manager integration (`useGlobalPkgs`, `useUserPackages`, `overwriteBackup`, forwards `inputs`, propagates `denix.flakePath` via `sharedModules`) | Host sets `home-manager.users.<name>` |
 | `lanSsh` | Key-only OpenSSH, Avahi mDNS (`*.local`), authorized LAN keys for `denix.user`, `programs.fish.enable` + bash interactive-SSH handoff to fish, NOPASSWD sudo for `nixos-rebuild`, `denix-gc`, and `nix-collect-garbage --delete-older-than 30d` | Login shell stays bash so non-interactive `ssh`/`scp`/`rsync` work cleanly; interactive SSH hands off to `fish`. Raw `nixos-rebuild` NOPASSWD is required by remote SSH rebuilds |
-| `gdrive` | `rclone`, `programs.fuse.userAllowOther`, `rclone-gdrive.service` mounting `gdrive:` at `/mnt/hdd/GDrive` with VFS full cache at `/mnt/hdd/.cache/rclone` (100G / 72h cap) | First setup: `rclone config` as `rebb` to add remote `gdrive`, then `sudo systemctl start rclone-gdrive`; skips cleanly via `ExecCondition` until configured |
-| `lanShare` | NFSv4.1/4.2-only server (TCP 2049) exporting `/mnt/hdd/Share` (`fsid=1`) and `/mnt/hdd/GDrive` (`fsid=2`) to `192.168.0.0/16` squashed to `rebb:users` (`1000:100`) | Keeps `/mnt/hdd/Dropbox` unexported; `rclone-gdrive` triggers `exportfs -ra` after mounting so FUSE exports stay live |
+| `gdrive` | `rclone`, `rclone-gdrive-bisync.{service,timer}` keeping a local ext4 mirror of `gdrive:` at `/mnt/hdd/GDrive` (5-min timer, `--drive-skip-gdocs`, `--resilient --recover`, bisync state in `/mnt/hdd/.cache/rclone/bisync`) | First run auto-seeds with `--resync --resync-mode path2` from `gdrive:`; requires remote `gdrive` in `~/.config/rclone/rclone.conf` (skips cleanly via `ExecCondition` until configured) |
+| `lanShare` | NFSv4.1/4.2-only server (TCP 2049) exporting `/mnt/hdd/Share` (`fsid=1`) and `/mnt/hdd/GDrive` (`fsid=2`) to `192.168.0.0/16` squashed to `rebb:users` (`1000:100`) | Keeps `/mnt/hdd/Dropbox` unexported; both exports are plain ext4 directories on `/mnt/hdd` |
 | `hermesRebuild` | `denix-rebuild {test\|boot\|switch}` (builds as `rebb` with `--override-input hermes-agent github:NousResearch/hermes-agent`, activates via `systemd-run`) + NOPASSWD sudo for `nixos-rebuild` / `denix-rebuild` | Never pass `--sudo` to `nixos-rebuild`; outer `sudo` is required |
 | `denixWeeklySwitch` | Sunday 20:00 `Persistent = true` timer (`git pull --ff-only` as checkout owner → `nixos-rebuild switch` from lockfile → `denix-gc`), plus `denix-gc` binary (30d GC + `switch-to-configuration boot` to prune ESP entries) | Imported by `core`; skips cleanly if `/home/rebb/Dropbox/Projects/Denix` is absent; does not run `nix flake update` |
 | `nixLd` | `programs.nix-ld.enable = true` | Lets downloaded dynamically linked binaries (e.g. Cursor's Google Antigravity extension backend) run on NixOS |
@@ -354,7 +354,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Office / TeX / Krita | `modules/features/system-setups/office.nix` |
 | `nix-ld` dynamic linker | `modules/features/system-setups/nix-ld.nix` |
 | SSH server, mDNS, authorized keys, interactive SSH fish handoff | `modules/features/system-setups/lan-ssh.nix` |
-| Google Drive (`rclone`) FUSE mount + HDD VFS cache | `modules/features/system-setups/gdrive.nix` |
+| Google Drive (`rclone bisync`) local HDD mirror + timer | `modules/features/system-setups/gdrive.nix` |
 | NFSv4 LAN share (`/mnt/hdd/Share`, `/mnt/hdd/GDrive`) | `modules/features/system-setups/lan-share.nix` |
 | `denix-rebuild` | `modules/features/system-setups/hermes-rebuild.nix` |
 | Sunday switch + `denix-gc` | `modules/features/system-setups/denix-weekly-switch.nix` |
