@@ -90,7 +90,7 @@ modules/
       hermes-rebuild.nix             # nixosModules.hermesRebuild — denix-rebuild (Unison)
       home-manager.nix               # nixosModules.myHomeManager
       karousel.nix                   # nixosModules.karousel (system packages)
-      lan-share.nix                  # nixosModules.lanShare — NFSv4-only LAN exports (/mnt/hdd/Share, /mnt/hdd/GDrive)
+      lan-share.nix                  # nixosModules.lanShare (Unison NFSv4 server) + nixosModules.lanShareClient (NFSv4 automount client)
       lan-ssh.nix                    # nixosModules.lanSsh — SSH + Avahi mDNS + interactive SSH fish handoff + sudo rules
       nix-ld.nix                     # nixosModules.nixLd — programs.nix-ld for foreign dynamically linked binaries
       office.nix                     # LibreOffice, TeX, Krita, GIMP, Kdenlive (imports plasma)
@@ -201,7 +201,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | `myHomeManager` | NixOS Home Manager integration (`useGlobalPkgs`, `useUserPackages`, `overwriteBackup`, forwards `inputs`, propagates `denix.flakePath` via `sharedModules`) | Host sets `home-manager.users.<name>` |
 | `lanSsh` | Key-only OpenSSH, Avahi mDNS (`*.local`), authorized LAN keys for `denix.user`, `programs.fish.enable` + bash interactive-SSH handoff to fish, NOPASSWD sudo for `nixos-rebuild`, `denix-gc`, and `nix-collect-garbage --delete-older-than 30d` | Login shell stays bash so non-interactive `ssh`/`scp`/`rsync` work cleanly; interactive SSH hands off to `fish`. Raw `nixos-rebuild` NOPASSWD is required by remote SSH rebuilds |
 | `gdrive` | `rclone`, `rclone-gdrive-bisync.{service,timer}` keeping a local ext4 mirror of `gdrive:` at `/mnt/hdd/GDrive` (5-min timer, `--drive-skip-gdocs`, `--resilient --recover`, bisync state in `/mnt/hdd/.cache/rclone/bisync`), plus user tmpfiles symlinks `~/GDrive`, `~/Documents`, and `~/Pictures` into `/mnt/hdd/GDrive` | First run auto-seeds with `--resync --resync-mode path2` from `gdrive:`; requires remote `gdrive` in `~/.config/rclone/rclone.conf` (skips cleanly via `ExecCondition` until configured) |
-| `lanShare` | NFSv4.1/4.2-only server (TCP 2049) exporting `/mnt/hdd/Share` (`fsid=1`) and `/mnt/hdd/GDrive` (`fsid=2`) to `192.168.0.0/16` squashed to `rebb:users` (`1000:100`), plus user tmpfiles symlinks `~/Share`, `~/Videos`, `~/Wallpapers`, and `~/Downloads` into `/mnt/hdd/Share` | Keeps `/mnt/hdd/Dropbox` unexported; both exports are plain ext4 directories on `/mnt/hdd` |
+| `lanShare` / `lanShareClient` | `lanShare`: NFSv4.1/4.2-only server (TCP 2049) exporting `/mnt/hdd/Share` (`fsid=1`) and `/mnt/hdd/GDrive` (`fsid=2`) to `192.168.0.0/16` squashed to `rebb:users` (`1000:100`), plus user tmpfiles symlinks `~/Share`, `~/Videos`, `~/Wallpapers`, and `~/Downloads`. `lanShareClient`: NFSv4.2 `soft` systemd automounts from `unison.local` to `/mnt/unison/{Share,GDrive}` plus home symlinks `~/Share`, `~/Videos`, `~/Downloads`, `~/GDrive`, `~/Documents`, `~/Pictures` | Keeps `/mnt/hdd/Dropbox` unexported; client leaves `~/Wallpapers` as the local git checkout and uses short timeouts + `nofail` for off-LAN laptops |
 | `hermesRebuild` | `denix-rebuild {test\|boot\|switch}` (builds as `rebb` with `--override-input hermes-agent github:NousResearch/hermes-agent`, activates via `systemd-run`) + NOPASSWD sudo for `nixos-rebuild` / `denix-rebuild` | Never pass `--sudo` to `nixos-rebuild`; outer `sudo` is required |
 | `denixWeeklySwitch` | Sunday 20:00 `Persistent = true` timer (`git pull --ff-only` as checkout owner → `nixos-rebuild switch` from lockfile → `denix-gc`), plus `denix-gc` binary (30d GC + `switch-to-configuration boot` to prune ESP entries) | Imported by `core`; skips cleanly if `/home/rebb/Dropbox/Projects/Denix` is absent; does not run `nix flake update` |
 | `nixLd` | `programs.nix-ld.enable = true` | Lets downloaded dynamically linked binaries (e.g. Cursor's Google Antigravity extension backend) run on NixOS |
@@ -230,7 +230,7 @@ flake.homeModules.aureliusHome = { ... }: {
 
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
-| **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `coms`, `lanSsh`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
+| **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `coms`, `lanSsh`, `lanShareClient`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
 | **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
 | **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
@@ -359,7 +359,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | `nix-ld` dynamic linker | `modules/features/system-setups/nix-ld.nix` |
 | SSH server, mDNS, authorized keys, interactive SSH fish handoff | `modules/features/system-setups/lan-ssh.nix` |
 | Google Drive (`rclone bisync`) local HDD mirror + timer | `modules/features/system-setups/gdrive.nix` |
-| NFSv4 LAN share (`/mnt/hdd/Share`, `/mnt/hdd/GDrive`) | `modules/features/system-setups/lan-share.nix` |
+| NFSv4 LAN share server (`lanShare`) & client automounts (`lanShareClient`) | `modules/features/system-setups/lan-share.nix` |
 | `denix-rebuild` | `modules/features/system-setups/hermes-rebuild.nix` |
 | Sunday switch + `denix-gc` | `modules/features/system-setups/denix-weekly-switch.nix` |
 | VirtualBox / Windows 11 Pro VM | `modules/features/system-setups/windows.nix` |

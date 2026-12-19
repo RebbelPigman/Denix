@@ -11,6 +11,7 @@
         self.nixosModules.niri
         self.nixosModules.coms
         self.nixosModules.lanSsh
+        self.nixosModules.lanShareClient
         self.nixosModules.nixLd
       ];
 

@@ -45,4 +45,55 @@
 
       networking.firewall.allowedTCPPorts = [ 2049 ];
     };
+
+  # NFSv4.2 client automounting Unison's Share and GDrive exports under
+  # /mnt/unison/{Share,GDrive} with home symlinks matching Unison (leaving
+  # ~/Wallpapers as the local git checkout). Soft + short timeouts + noauto
+  # automount keep laptops responsive when off-LAN.
+  flake.nixosModules.lanShareClient =
+    { config, ... }:
+    let
+      user = config.denix.user;
+      nfsOpts = [
+        "nfsvers=4.2"
+        "proto=tcp"
+        "soft"
+        "timeo=50"
+        "retrans=2"
+        "_netdev"
+        "nofail"
+        "noauto"
+        "x-systemd.automount"
+        "x-systemd.idle-timeout=300"
+        "x-systemd.mount-timeout=15"
+      ];
+    in
+    {
+      systemd.tmpfiles.rules = [
+        "d /mnt/unison 0755 root root -"
+        "d /mnt/unison/Share 0755 ${user} users -"
+        "d /mnt/unison/GDrive 0755 ${user} users -"
+      ];
+
+      fileSystems."/mnt/unison/Share" = {
+        device = "unison.local:/mnt/hdd/Share";
+        fsType = "nfs";
+        options = nfsOpts;
+      };
+
+      fileSystems."/mnt/unison/GDrive" = {
+        device = "unison.local:/mnt/hdd/GDrive";
+        fsType = "nfs";
+        options = nfsOpts;
+      };
+
+      systemd.user.tmpfiles.rules = [
+        "L+ %h/Share - - - - /mnt/unison/Share"
+        "L+ %h/Videos - - - - /mnt/unison/Share/Videos"
+        "L+ %h/Downloads - - - - /mnt/unison/Share/Downloads"
+        "L+ %h/GDrive - - - - /mnt/unison/GDrive"
+        "L+ %h/Documents - - - - /mnt/unison/GDrive/Documents"
+        "L+ %h/Pictures - - - - /mnt/unison/GDrive/Pictures"
+      ];
+    };
 }
