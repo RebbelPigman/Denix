@@ -34,7 +34,7 @@ Do not ask permission for workflow steps (sync, `git rebase`, `git reset`, edit,
 3. **`boot` & commit (automatic after `test` succeeds and goal is achieved):**
    - Run `nixos-rebuild boot` on the target host, then commit only the goal's paths (one commit per change). Do not wait for a "set changes" phrase (none exists; if spoken, report status and wait).
    - **Permanent / lock it in** = commit dirty goal files + `boot` (not `switch`, not `push`).
-   - After `boot`, tell the user to reboot (`reboot` is outside NOPASSWD sudo).
+   - After `test` + `boot`, the change is already live (`test` activated it and `boot` locked it in for the next boot) — only ask the user to reboot when a kernel, kernel module, or boot-param change actually requires one (`reboot` is outside NOPASSWD sudo).
 4. **`switch` (no permission prompt needed when requested/needed):**
    - Runs on the Sunday 20:00 SAST `denix-weekly-switch` timer or whenever switching the running system is part of the task (**update** means `nixos-rebuild switch`, **not** `nix flake update`). Routine edits still use `test` → `boot` → `commit`.
 5. **`git push` (gated — the only step requiring explicit user permission):**
