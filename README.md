@@ -84,9 +84,11 @@ modules/
       denix-weekly-switch.nix        # Sunday 20:00 self-switch + denix-gc (imported by core)
       desk.nix                       # DE-agnostic GUI stack (imports core)
       game.nix                       # Steam, Proton-GE, gamescope, gamemode, Heroic, Vesktop (as Discord), Prism
+      gdrive.nix                     # nixosModules.gdrive — rclone Google Drive FUSE mount (/mnt/hdd/GDrive) + HDD VFS cache
       hermes-rebuild.nix             # nixosModules.hermesRebuild — denix-rebuild (Unison)
       home-manager.nix               # nixosModules.myHomeManager
       karousel.nix                   # nixosModules.karousel (system packages)
+      lan-share.nix                  # nixosModules.lanShare — NFSv4-only LAN exports (/mnt/hdd/Share, /mnt/hdd/GDrive)
       lan-ssh.nix                    # nixosModules.lanSsh — SSH + Avahi mDNS + interactive SSH fish handoff + sudo rules
       nix-ld.nix                     # nixosModules.nixLd — programs.nix-ld for foreign dynamically linked binaries
       office.nix                     # LibreOffice, TeX, Krita, GIMP, Kdenlive (imports plasma)
@@ -195,6 +197,8 @@ flake.homeModules.aureliusHome = { ... }: {
 | `game` | Steam (Remote Play + LAN transfer firewall open, dedicated server closed, `proton-ge-bin`), `gamescope`, `gamemode`, Heroic, Vesktop (with `hiPrio` desktop entry named `Discord`), Prism Launcher, `pipewire.alsa.support32Bit` | Hosts still enable PipeWire themselves |
 | `myHomeManager` | NixOS Home Manager integration (`useGlobalPkgs`, `useUserPackages`, `overwriteBackup`, forwards `inputs`, propagates `denix.flakePath` via `sharedModules`) | Host sets `home-manager.users.<name>` |
 | `lanSsh` | Key-only OpenSSH, Avahi mDNS (`*.local`), authorized LAN keys for `denix.user`, `programs.fish.enable` + bash interactive-SSH handoff to fish, NOPASSWD sudo for `nixos-rebuild`, `denix-gc`, and `nix-collect-garbage --delete-older-than 30d` | Login shell stays bash so non-interactive `ssh`/`scp`/`rsync` work cleanly; interactive SSH hands off to `fish`. Raw `nixos-rebuild` NOPASSWD is required by remote SSH rebuilds |
+| `gdrive` | `rclone`, `programs.fuse.userAllowOther`, `rclone-gdrive.service` mounting `gdrive:` at `/mnt/hdd/GDrive` with VFS full cache at `/mnt/hdd/.cache/rclone` (100G / 72h cap) | First setup: `rclone config` as `rebb` to add remote `gdrive`, then `sudo systemctl start rclone-gdrive`; skips cleanly via `ExecCondition` until configured |
+| `lanShare` | NFSv4.1/4.2-only server (TCP 2049) exporting `/mnt/hdd/Share` (`fsid=1`) and `/mnt/hdd/GDrive` (`fsid=2`) to `192.168.0.0/16` squashed to `rebb:users` (`1000:100`) | Keeps `/mnt/hdd/Dropbox` unexported; `rclone-gdrive` triggers `exportfs -ra` after mounting so FUSE exports stay live |
 | `hermesRebuild` | `denix-rebuild {test\|boot\|switch}` (builds as `rebb` with `--override-input hermes-agent github:NousResearch/hermes-agent`, activates via `systemd-run`) + NOPASSWD sudo for `nixos-rebuild` / `denix-rebuild` | Never pass `--sudo` to `nixos-rebuild`; outer `sudo` is required |
 | `denixWeeklySwitch` | Sunday 20:00 `Persistent = true` timer (`git pull --ff-only` as checkout owner → `nixos-rebuild switch` from lockfile → `denix-gc`), plus `denix-gc` binary (30d GC + `switch-to-configuration boot` to prune ESP entries) | Imported by `core`; skips cleanly if `/home/rebb/Dropbox/Projects/Denix` is absent; does not run `nix flake update` |
 | `nixLd` | `programs.nix-ld.enable = true` | Lets downloaded dynamically linked binaries (e.g. Cursor's Google Antigravity extension backend) run on NixOS |
@@ -224,9 +228,16 @@ flake.homeModules.aureliusHome = { ... }: {
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
 | **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `lanSsh`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
-| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `hermesRebuild`, `lanSsh` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
+| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
 | **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
+
+### Host hardware
+
+| Host | Model | CPU | GPU | RAM | Drives |
+| --- | --- | --- | --- | --- | --- |
+| **Aurelius** | Lenovo ThinkPad L14 Gen 1 (`20U6S28K05`) | AMD Ryzen 5 4500U (6C/6T @ 4.00 GHz) | AMD Radeon Vega Mobile (iGPU) | 12 GiB (11.0 GiB usable) | 1 TB WD Green SN3000 NVMe (730.5 GiB LUKS2/Btrfs NixOS + 199.1 GiB NTFS + 1 GiB `/boot`) |
+| **Unison** | HP Pavilion Gaming Laptop 16-a0xxx | Intel Core i5-10300H (4C/8T @ 2.50–4.50 GHz) | Intel CometLake-H UHD (`i915`) + NVIDIA GeForce GTX 1650 Mobile / Max-Q (PRIME offload) | 32 GiB (31.1 GiB usable) | 256 GB Samsung PM991a NVMe (`/` ext4 + `/boot` vfat) + 2 TB Seagate `ST2000LM007` SATA HDD (1.8 TiB ext4, `/mnt/hdd`) |
 
 ---
 
@@ -343,6 +354,8 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Office / TeX / Krita | `modules/features/system-setups/office.nix` |
 | `nix-ld` dynamic linker | `modules/features/system-setups/nix-ld.nix` |
 | SSH server, mDNS, authorized keys, interactive SSH fish handoff | `modules/features/system-setups/lan-ssh.nix` |
+| Google Drive (`rclone`) FUSE mount + HDD VFS cache | `modules/features/system-setups/gdrive.nix` |
+| NFSv4 LAN share (`/mnt/hdd/Share`, `/mnt/hdd/GDrive`) | `modules/features/system-setups/lan-share.nix` |
 | `denix-rebuild` | `modules/features/system-setups/hermes-rebuild.nix` |
 | Sunday switch + `denix-gc` | `modules/features/system-setups/denix-weekly-switch.nix` |
 | VirtualBox / Windows 11 Pro VM | `modules/features/system-setups/windows.nix` |

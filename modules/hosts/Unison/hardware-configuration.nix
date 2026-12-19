@@ -39,6 +39,27 @@
         ];
       };
 
+      fileSystems."/mnt/hdd" = {
+        device = "/dev/disk/by-uuid/29479846-b470-4b3b-acbd-90d665e6f973";
+        fsType = "ext4";
+        options = [
+          "defaults"
+          "noatime"
+        ];
+      };
+
+      # Bind-mount ~/Dropbox onto the ext4 HDD so Dropbox stays off the 256 GB
+      # NVMe while preserving all ~/Dropbox paths. No `nofail`: never let
+      # Dropbox start against an empty unmounted directory.
+      fileSystems."/home/rebb/Dropbox" = {
+        device = "/mnt/hdd/Dropbox";
+        fsType = "none";
+        options = [
+          "bind"
+          "x-systemd.requires-mounts-for=/mnt/hdd"
+        ];
+      };
+
       swapDevices = [ ];
 
       nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

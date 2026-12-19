@@ -11,6 +11,8 @@
         self.nixosModules.game
         self.nixosModules.hermesRebuild
         self.nixosModules.lanSsh
+        self.nixosModules.gdrive
+        self.nixosModules.lanShare
       ];
 
       networking.hostName = "Unison";
