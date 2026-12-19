@@ -9,6 +9,7 @@
         self.nixosModules.workstation
         self.nixosModules.office
         self.nixosModules.game
+        self.nixosModules.coms
         self.nixosModules.hermesRebuild
         self.nixosModules.lanSsh
         self.nixosModules.gdrive

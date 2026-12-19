@@ -80,10 +80,11 @@ modules/
       yazi.nix                       # nixosModules.yazi — flavors + openers, themed vim/imv/mpv + MIME + EDITOR/VISUAL
       zellij.nix                     # nixosModules.zellij — theme + ZELLIJ_CONFIG_DIR
     system-setups/                   # nixosModules.* — host stacks, display, SSH, timers
+      coms.nix                       # Vesktop (as Discord + Discord icon + Mocha theme), Proton Mail Desktop (Mocha CSS)
       core.nix                       # floor: denix.* options, TZ/locale/user, ly (Wayland-only), fonts, nix, keyring, program imports + weekly switch
       denix-weekly-switch.nix        # Sunday 20:00 self-switch + denix-gc (imported by core)
       desk.nix                       # DE-agnostic GUI stack (imports core)
-      game.nix                       # Steam, Proton-GE, gamescope, gamemode, Heroic, Vesktop (as Discord), Prism
+      game.nix                       # Steam, Proton-GE, gamescope, gamemode, Heroic, Prism
       gdrive.nix                     # nixosModules.gdrive — rclone Google Drive two-way bisync (/mnt/hdd/GDrive, 5-min timer)
       hermes-rebuild.nix             # nixosModules.hermesRebuild — denix-rebuild (Unison)
       home-manager.nix               # nixosModules.myHomeManager
@@ -194,7 +195,8 @@ flake.homeModules.aureliusHome = { ... }: {
 | `desk` | `gvfs`, Nautilus, Kate, Zathura, qBittorrent, Anki, Obsidian, Dropbox, Brave, Chrome, media/archive/Wayland utilities, desktop MIME defaults | Pulls `core` |
 | `plasma` + `karousel` | Plasma 6 (Wayland), KDE utilities, Catppuccin KDE mocha/mauve, Karousel + `kwin-script-geometry-change`; `homeModules.{plasma,karousel}` apply plasma-manager rice (Scratchy, Breeze/GTK fix, BlexMono, 3 desktops `Browser`/`Desk`/`Drawr`, KWin + Karousel window rules and shortcuts mirroring Niri) | Pulls `desk` + `karousel`; attaches home rice via `sharedModules` |
 | `office` | LibreOffice-qt6, Hunspell en-GB/en-US, pdfarranger, TeXstudio, `texliveMedium` + math/bib packages, Ghostscript, Poppler, Krita, GIMP, Kdenlive | Pulls `plasma` |
-| `game` | Steam (Remote Play + LAN transfer firewall open, dedicated server closed, `proton-ge-bin`), `gamescope`, `gamemode`, Heroic, Vesktop (with `hiPrio` desktop entry named `Discord`), Prism Launcher, `pipewire.alsa.support32Bit` | Hosts still enable PipeWire themselves |
+| `game` | Steam (Remote Play + LAN transfer firewall open, dedicated server closed, `proton-ge-bin`), `gamescope`, `gamemode`, Heroic, Prism Launcher, `pipewire.alsa.support32Bit` | Hosts still enable PipeWire themselves |
+| `coms` | Vesktop (renamed `Discord` with Discord icon, tray icon, and Catppuccin Mocha Mauve theme), Proton Mail Desktop (with Catppuccin Mocha Mauve CSS compiled from `catppuccin-mocha-userstyles` injected into `app.asar`) | Keeps `Exec=vesktop` and `StartupWMClass=Vesktop` so WM rules match; Vesktop wrapper seeds `settings.json` on first launch without clobbering existing settings |
 | `myHomeManager` | NixOS Home Manager integration (`useGlobalPkgs`, `useUserPackages`, `overwriteBackup`, forwards `inputs`, propagates `denix.flakePath` via `sharedModules`) | Host sets `home-manager.users.<name>` |
 | `lanSsh` | Key-only OpenSSH, Avahi mDNS (`*.local`), authorized LAN keys for `denix.user`, `programs.fish.enable` + bash interactive-SSH handoff to fish, NOPASSWD sudo for `nixos-rebuild`, `denix-gc`, and `nix-collect-garbage --delete-older-than 30d` | Login shell stays bash so non-interactive `ssh`/`scp`/`rsync` work cleanly; interactive SSH hands off to `fish`. Raw `nixos-rebuild` NOPASSWD is required by remote SSH rebuilds |
 | `gdrive` | `rclone`, `rclone-gdrive-bisync.{service,timer}` keeping a local ext4 mirror of `gdrive:` at `/mnt/hdd/GDrive` (5-min timer, `--drive-skip-gdocs`, `--resilient --recover`, bisync state in `/mnt/hdd/.cache/rclone/bisync`), plus user tmpfiles symlinks `~/GDrive`, `~/Documents`, and `~/Pictures` into `/mnt/hdd/GDrive` | First run auto-seeds with `--resync --resync-mode path2` from `gdrive:`; requires remote `gdrive` in `~/.config/rclone/rclone.conf` (skips cleanly via `ExecCondition` until configured) |
@@ -227,8 +229,8 @@ flake.homeModules.aureliusHome = { ... }: {
 
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
-| **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `lanSsh`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
-| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
+| **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `coms`, `lanSsh`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
+| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
 | **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
 
@@ -343,7 +345,8 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Shared EFI workstation defaults (systemd-boot, kernel, linger, BT, PipeWire, printing, power) | `modules/features/system-setups/workstation.nix` |
 | Home Manager `denix.flakePath` option | `modules/features/user/denix.nix` |
 | File manager / MIME / desktop GUI apps | `modules/features/system-setups/desk.nix` |
-| Steam / Heroic / Proton-GE / Vesktop | `modules/features/system-setups/game.nix` |
+| Steam / Heroic / Proton-GE / Prism | `modules/features/system-setups/game.nix` |
+| Vesktop (Discord) / Proton Mail | `modules/features/system-setups/coms.nix` |
 | Waydroid | `modules/features/system-programs/waydroid.nix` |
 | Niri binds, outputs, window rules | `modules/features/system-programs/niri.nix` |
 | Sway binds, outputs, window rules, mako, swaylock | `modules/features/system-programs/sway.nix` |

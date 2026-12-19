@@ -9,6 +9,7 @@
         self.nixosModules.workstation
         self.nixosModules.desk
         self.nixosModules.niri
+        self.nixosModules.coms
         self.nixosModules.lanSsh
         self.nixosModules.nixLd
       ];
