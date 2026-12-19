@@ -71,7 +71,6 @@
         extraPackages = with pkgs; [
           slurp
           grim
-          waybar
           (writeShellScriptBin "makoctl" ''exec ${mako}/bin/makoctl "$@"'')
         ];
         extraSessionCommands = ''
@@ -197,50 +196,12 @@
       '';
       grim = lib.getExe pkgs.grim;
       slurp = lib.getExe pkgs.slurp;
-      waybar = lib.getExe pkgs.waybar;
       mako = lib.getExe pkgs.mako;
-      makoctl = "${pkgs.mako}/bin/makoctl";
-      makoHint = pkgs.writeShellApplication {
-        name = "waybar-mako";
-        runtimeInputs = [
-          pkgs.mako
-          pkgs.coreutils
-          pkgs.gnugrep
-        ];
-        text = ''
-          n=0
-          if out=$(makoctl list 2>/dev/null); then
-            n=$(printf '%s\n' "$out" | grep -c '"id"' || true)
-          fi
-          if [ "$n" -gt 0 ]; then
-            printf '{"text":"","class":"unread","alt":"unread","tooltip":"%s notification(s)"}\n' "$n"
-          else
-            printf '{"text":"","class":"empty","alt":"empty","tooltip":"no notifications"}\n'
-          fi
-        '';
-      };
       wpctl = "${pkgs.wireplumber}/bin/wpctl";
       brightnessctl = lib.getExe pkgs.brightnessctl;
       swaymsg = "${pkgs.sway}/bin/swaymsg";
       inhibit = "${pkgs.systemd}/bin/systemd-inhibit";
       sleepBin = "${pkgs.coreutils}/bin/sleep";
-      dropboxSvg = pkgs.writeText "dropbox.svg" ''
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-          <rect width="64" height="64" fill="${c.base}"/>
-          <rect x="1" y="1" width="62" height="62" fill="none" stroke="${c.mauve}" stroke-width="2"/>
-          <g transform="translate(10.5,12) scale(1)" fill="#0061FF">
-            <path d="M12.5 0L0 8.1l8.6 6.9L21.5 7zM0 21.9l12.5 8.1L21.5 23l-8.9-6.9zM21.5 23l8.9 7 12.6-8.1-8.6-6.9zM43 8.1L30.4 0 21.5 7l8.9 6.9zM21.6 24.7l-9.1 7.3-3.4-2.2v2.4l12.5 7.5 12.5-7.5v-2.4l-3.4 2.2z"/>
-          </g>
-        </svg>
-      '';
-      dropboxIcon =
-        pkgs.runCommand "dropbox-icon.png"
-          {
-            nativeBuildInputs = [ pkgs.librsvg ];
-          }
-          ''
-            ${pkgs.librsvg}/bin/rsvg-convert -w 256 -h 256 -o "$out" ${dropboxSvg}
-          '';
       sessionApps = pkgs.writeShellScript "sway-session-apps" ''
         export PATH="/etc/profiles/per-user/$USER/bin:$HOME/.nix-profile/bin:$PATH"
         if command -v dropbox >/dev/null 2>&1; then
@@ -250,149 +211,6 @@
           grok-bot &
         fi
         wait
-      '';
-
-      waybarConfig = pkgs.writeText "waybar-config" ''
-        {
-          "layer": "top",
-          "position": "right",
-          "width": 56,
-          "spacing": 4,
-          "modules-left": ["sway/workspaces", "cpu", "memory"],
-          "modules-center": ["clock"],
-          "modules-right": ["custom/dropbox", "custom/notifications", "network", "bluetooth", "battery"],
-          "sway/workspaces": {
-            "disable-scroll": true,
-            "all-outputs": true,
-            "format": "{icon}",
-            "tooltip-format": "{name}",
-            "persistent-workspaces": {
-              "Browser": [],
-              "Desk": [],
-              "Drawr": []
-            },
-            "format-icons": {
-              "Browser": "",
-              "Desk": "",
-              "Drawr": "",
-              "default": ""
-            }
-          },
-          "cpu": {
-            "format": "",
-            "interval": 5,
-            "tooltip-format": "CPU {usage}%",
-            "states": {
-              "green": 20,
-              "yellow": 40,
-              "orange": 60,
-              "red": 80
-            }
-          },
-          "memory": {
-            "format": "",
-            "interval": 5,
-            "tooltip-format": "RAM {percentage}%",
-            "states": {
-              "green": 20,
-              "yellow": 40,
-              "orange": 60,
-              "red": 80
-            }
-          },
-          "clock": {
-            "format": "{:%H\n%M}",
-            "tooltip-format": "{:%Y-%m-%d %a}"
-          },
-          "custom/notifications": {
-            "exec": "${makoHint}/bin/waybar-mako",
-            "interval": 2,
-            "return-type": "json",
-            "on-click": "${makoctl} dismiss -a",
-            "on-click-right": "${makoctl} restore",
-            "format": "{text}"
-          },
-          "network": {
-            "format-wifi": "",
-            "format-ethernet": "",
-            "format-disconnected": "",
-            "tooltip-format": "{ifname} {essid} {ipaddr}"
-          },
-          "bluetooth": {
-            "format": "",
-            "format-off": "",
-            "format-disabled": "",
-            "format-connected": "",
-            "tooltip-format": "{status}"
-          },
-          "battery": {
-            "format": "{icon}",
-            "format-charging": "",
-            "format-icons": ["", "", "", "", ""],
-            "tooltip-format": "{capacity}%"
-          },
-          "custom/dropbox": {
-            "format": "",
-            "tooltip": "Dropbox",
-            "on-click": "dropbox"
-          }
-        }
-      '';
-
-      waybarStyle = pkgs.writeText "waybar-style.css" ''
-        * {
-          font-family: "${f.mono}", "${f.sans}", sans-serif;
-          font-size: 14px;
-          min-height: 0;
-        }
-        window#waybar { background: ${c.mantle}; color: ${c.mauve}; border: none; }
-        tooltip { background: ${c.base}; color: ${c.text}; border: 1px solid ${c.mauve}; }
-        #workspaces, #workspaces button, #workspaces button label {
-          font-size: 28px; min-height: 28px; min-width: 28px;
-        }
-        #workspaces button {
-          padding: 8px 0; margin: 2px 4px; color: ${c.overlay0};
-          background: transparent; border: none; border-radius: 8px;
-        }
-        #workspaces button.visible { color: ${c.mauve}; }
-        #workspaces button.focused, #workspaces button.active {
-          color: ${c.mantle}; background: ${c.mauve};
-        }
-        #workspaces button.urgent { color: ${c.mantle}; background: ${c.red}; }
-        #cpu, #cpu label, #memory, #memory label, #network, #bluetooth, #battery, #custom-notifications { font-size: 28px; }
-        #clock { font-size: 14px; }
-        #cpu, #cpu label, #memory, #memory label {
-          font-size: 28px; min-height: 28px; min-width: 28px;
-          color: ${c.blue}; padding: 8px 0; margin: 2px 4px;
-        }
-        #cpu.green, #cpu.green label, #memory.green, #memory.green label { color: ${c.green}; }
-        #cpu.yellow, #cpu.yellow label, #memory.yellow, #memory.yellow label { color: ${c.yellow}; }
-        #cpu.orange, #cpu.orange label, #memory.orange, #memory.orange label { color: ${c.peach}; }
-        #cpu.red, #cpu.red label, #memory.red, #memory.red label { color: ${c.red}; }
-        #clock, #network, #bluetooth, #battery, #custom-notifications {
-          padding: 8px 0; margin: 2px 4px; color: ${c.mauve};
-        }
-        #network.disconnected, #battery.critical, #bluetooth.off, #bluetooth.disabled { color: ${c.red}; }
-        #custom-notifications.empty { color: ${c.overlay0}; }
-        #custom-notifications.unread { color: ${c.yellow}; }
-        #custom-dropbox {
-          min-width: 36px;
-          min-height: 36px;
-          margin: 4px 0;
-          padding: 0;
-          background-image: url("${dropboxIcon}");
-          background-size: 32px 32px;
-          background-repeat: no-repeat;
-          background-position: center;
-          background-color: ${c.base};
-          border-radius: 0;
-        }
-      '';
-
-      waybarDir = pkgs.runCommand "my-waybar" { } ''
-        mkdir -p $out
-        cp ${waybarConfig} $out/config
-        cp ${waybarStyle} $out/style.css
       '';
 
       swayConfig = pkgs.writeText "sway-config" ''
@@ -550,12 +368,10 @@
         exec ${inhibit} --what=handle-lid-switch --who=sway --why=lid --mode=block ${sleepBin} infinity
         exec ${sessionApps}
         exec ${mako} --config ${makoConfig}
-        exec ${waybar} -c ${waybarDir}/config -s ${waybarDir}/style.css
       '';
     in
     {
       packages.mySwayConfig = swayConfig;
-      packages.myWaybar = waybarDir;
       # Bakes the config path into the binary itself, same role as
       # niri.nix's myNiri wrap. No wrappers.sway exists upstream, so this
       # goes through the generic wrapPackage primitive instead of a
