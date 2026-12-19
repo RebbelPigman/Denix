@@ -131,6 +131,14 @@
         ];
 
         xdg.mime.enable = true;
+
+        # Link tracked avatar (~/.face for Noctalia/AccountsService, ~/.face.icon
+        # for Plasma) and fallback wallpaper (~/.wallpaper) into every user home.
+        systemd.user.tmpfiles.rules = [
+          "L+ %h/.face - - - - ${self.lib.theme.assets.face}"
+          "L+ %h/.face.icon - - - - ${self.lib.theme.assets.face}"
+          "L+ %h/.wallpaper - - - - ${self.lib.theme.assets.wallpaper}"
+        ];
       };
     };
 }

@@ -2,13 +2,19 @@
   # NixOS: Plasma 6 + KDE extras + theme packages.
   # Home: workspace / fonts / desktops / shortcuts / window rules.
   # Karousel + geometry-change live in nixosModules.karousel / homeModules.karousel.
-  flake.nixosModules.plasma = { pkgs, ... }: {
+  flake.nixosModules.plasma = { config, pkgs, ... }: {
     imports = [
       self.nixosModules.desk
       self.nixosModules.karousel
     ];
 
     services.desktopManager.plasma6.enable = true;
+
+    # Seed AccountsService avatar alongside core's ~/.face and ~/.face.icon so
+    # Kickoff, KScreenLocker, and System Settings show the tracked avatar.
+    systemd.tmpfiles.rules = [
+      "L+ /var/lib/AccountsService/icons/${config.denix.user} - - - - ${self.lib.theme.assets.face}"
+    ];
 
     # Session is Plasma (Wayland). startplasma-x11 is not offered:
     # core sets ly.x11Support = false and points xsessions at an empty dir.

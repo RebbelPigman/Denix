@@ -80,6 +80,7 @@ modules/
       yazi.nix                       # nixosModules.yazi — flavors + openers, themed vim/imv/mpv + MIME + EDITOR/VISUAL
       zellij.nix                     # nixosModules.zellij — theme + ZELLIJ_CONFIG_DIR
     system-setups/                   # nixosModules.* — host stacks, display, SSH, timers
+      assets/                        # tracked face.png (~/.face, ~/.face.icon, AccountsService) + wallpaper.png (Sway bg, ~/.wallpaper)
       coms.nix                       # Vesktop (as Discord + Discord icon + Mocha theme), Proton Mail Desktop (Mocha CSS)
       core.nix                       # floor: denix.* options, TZ/locale/user, ly (Wayland-only), fonts, nix, keyring, program imports + weekly switch
       denix-weekly-switch.nix        # Sunday 20:00 self-switch + denix-gc (imported by core)
@@ -94,7 +95,7 @@ modules/
       nix-ld.nix                     # nixosModules.nixLd — programs.nix-ld for foreign dynamically linked binaries
       office.nix                     # LibreOffice, TeX, Krita, GIMP, Kdenlive (imports plasma)
       plasma.nix                     # nixosModules.plasma + homeModules.plasma (imports desk + karousel)
-      theme.nix                      # flake.lib.theme — shared Catppuccin Mocha palette (colors/raw) + BlexMono/Sarasa fonts
+      theme.nix                      # flake.lib.theme — shared Catppuccin Mocha palette (colors/raw), BlexMono/Sarasa fonts, and face/wallpaper assets
       tiny.nix                       # nixosModules.tiny — archived Xorg + i3 + st core (unimported)
       windows.nix                    # nixosModules.windows — VirtualBox + Windows 11 Pro VM (unimported)
       workstation.nix                # nixosModules.workstation — EFI systemd-boot, latest kernel, linger, BT, PipeWire, printing, power

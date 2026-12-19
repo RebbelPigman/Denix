@@ -40,12 +40,22 @@ let
     cjkSans = "Sarasa Gothic J";
     emoji = "Symbols Nerd Font";
   };
+
+  assets = {
+    face = ./assets/face.png;
+    wallpaper = ./assets/wallpaper.png;
+  };
 in
 {
-  # Shared Catppuccin Mocha palette and font definitions.
+  # Shared Catppuccin Mocha palette, font definitions, and user assets.
   # Exposed on flake.lib.theme so perSystem wrappers, NixOS modules, and
   # Home Manager modules read from one source of truth.
   flake.lib.theme = {
-    inherit raw colors fonts;
+    inherit
+      raw
+      colors
+      fonts
+      assets
+      ;
   };
 }

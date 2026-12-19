@@ -15,7 +15,6 @@
       kded6 = lib.getExe' pkgs.kdePackages.kded "kded6";
       polkitAgent = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
       pamInit = "${pkgs.kdePackages.kwallet-pam}/libexec/pam_kwallet_init";
-      swaymsg = "${pkgs.sway}/bin/swaymsg";
       raw = self.lib.theme.raw;
       swaylockConf = pkgs.writeText "swaylock.config" ''
         ignore-empty-password
@@ -57,9 +56,6 @@
         ${polkitAgent} &
         # Inherits PAM_KWALLET* from the ly/login session. systemd would drop them.
         ${pamInit} &
-        if [ -f "$HOME/.wallpaper" ]; then
-          ${swaymsg} output '*' bg "$HOME/.wallpaper" fill
-        fi
         wait
       '';
     in
@@ -224,7 +220,7 @@
         smart_gaps off
         focus_follows_mouse yes
         mouse_warping container
-        output * bg ${c.mantle} solid_color
+        output * bg ${self.lib.theme.assets.wallpaper} fill
         set $mod Mod4
         set $term ${kitty}
         set $menu ${myFuzzel}
