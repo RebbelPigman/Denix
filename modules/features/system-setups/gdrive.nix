@@ -44,9 +44,17 @@
 
       systemd.tmpfiles.rules = [
         "d ${localDir} 0755 ${user} users -"
+        "d ${localDir}/Documents 0755 ${user} users -"
+        "d ${localDir}/Pictures 0755 ${user} users -"
         "d /mnt/hdd/.cache 0755 ${user} users -"
         "d /mnt/hdd/.cache/rclone 0755 ${user} users -"
         "d ${workDir} 0755 ${user} users -"
+      ];
+
+      systemd.user.tmpfiles.rules = [
+        "L+ %h/GDrive - - - - ${localDir}"
+        "L+ %h/Documents - - - - ${localDir}/Documents"
+        "L+ %h/Pictures - - - - ${localDir}/Pictures"
       ];
 
       systemd.services.rclone-gdrive-bisync = {

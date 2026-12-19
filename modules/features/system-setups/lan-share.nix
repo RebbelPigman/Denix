@@ -11,7 +11,17 @@
     {
       systemd.tmpfiles.rules = [
         "d /mnt/hdd/Share 0755 ${user} users -"
+        "d /mnt/hdd/Share/Videos 0755 ${user} users -"
+        "d /mnt/hdd/Share/Wallpapers 0755 ${user} users -"
+        "d /mnt/hdd/Share/Downloads 0755 ${user} users -"
         "d /mnt/hdd/GDrive 0755 ${user} users -"
+      ];
+
+      systemd.user.tmpfiles.rules = [
+        "L+ %h/Share - - - - /mnt/hdd/Share"
+        "L+ %h/Videos - - - - /mnt/hdd/Share/Videos"
+        "L+ %h/Wallpapers - - - - /mnt/hdd/Share/Wallpapers"
+        "L+ %h/Downloads - - - - /mnt/hdd/Share/Downloads"
       ];
 
       services.nfs.server = {
