@@ -114,7 +114,17 @@
             library = "org.kde.breeze";
             theme = "Breeze";
           };
-          wallpaper = "${config.home.homeDirectory}/.wallpaper";
+          wallpaperSlideShow = {
+            path = "${config.home.homeDirectory}/Wallpapers";
+            interval = 1800;
+          };
+          wallpaperFillMode = "preserveAspectCrop";
+          wallpaperBackground.color = "30,30,46";
+        };
+
+        kscreenlocker.appearance.wallpaperSlideShow = {
+          path = "${config.home.homeDirectory}/Wallpapers";
+          interval = 1800;
         };
 
         fonts = {
@@ -346,9 +356,10 @@
           kwinrc.Xwayland.Scale = 1;
           kwinrc."org.kde.kdecoration2".theme = "Breeze";
           kscreenlockerrc.Daemon.LockGrace = 300;
-          kscreenlockerrc."Greeter/Wallpaper/org.kde.image/General" = {
-            Image = "${config.home.homeDirectory}/.wallpaper";
-            PreviewImage = "${config.home.homeDirectory}/.wallpaper";
+          kscreenlockerrc."Greeter/Wallpaper/org.kde.slideshow/General" = {
+            Color = "30,30,46";
+            FillMode = 2;
+            SlideshowMode = 0;
           };
           kxkbrc.Layout = {
             Options = "caps:swapescape";
