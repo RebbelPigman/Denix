@@ -395,7 +395,7 @@ enable_builtin_templates = true
 enable_community_templates = false
 
 [wallpaper]
-directory = "~/Dropbox/Wallpapers"
+directory = "~/Wallpapers"
 edge_smoothness = 0.05
 enabled = true
 fill_mode = "crop"
