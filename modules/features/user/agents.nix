@@ -14,7 +14,76 @@
   #
   # Per-girl launchers: code-<girl> runs claude, agy-<girl> runs agy, both from
   # ~/Dropbox/AgentGarden/<Dept>/<Girl>, so each tool picks up that girl's
-  # CLAUDE.md / GEMINI.md. Extra args pass through. Add a new girl to `girls`.
+  # CLAUDE.md / GEMINI.md. Extra args pass through. Add a new girl to
+  # flake.lib.gardenGirls below (hermes = true when ~/Hermes/profiles/<girl> exists;
+  # agentgarden then also makes hermes-<girl>).
+  flake.lib.gardenGirls = {
+    Eta = {
+      dept = "Eng";
+      hermes = true;
+    };
+    Kappa = {
+      dept = "Eng";
+      hermes = true;
+    };
+    Lambda = {
+      dept = "Eng";
+      hermes = true;
+    };
+    Gamma = {
+      dept = "FnA";
+      hermes = true;
+    };
+    Iota = {
+      dept = "FnA";
+      hermes = true;
+    };
+    Xi = {
+      dept = "MnI";
+      hermes = false;
+    };
+    Zeta = {
+      dept = "MnI";
+      hermes = false;
+    };
+    Alpha = {
+      dept = "Ops";
+      hermes = true;
+    };
+    Delta = {
+      dept = "Ops";
+      hermes = true;
+    };
+    Epsilon = {
+      dept = "QAC";
+      hermes = false;
+    };
+    Mu = {
+      dept = "QAC";
+      hermes = true;
+    };
+    Nu = {
+      dept = "QAC";
+      hermes = true;
+    };
+    Beta = {
+      dept = "RnD";
+      hermes = true;
+    };
+    Omicron = {
+      dept = "RnD";
+      hermes = true;
+    };
+    Sigma = {
+      dept = "RnD";
+      hermes = true;
+    };
+    Theta = {
+      dept = "RnD";
+      hermes = true;
+    };
+  };
+
   flake.homeModules.agents =
     {
       pkgs,
@@ -27,24 +96,7 @@
       system = pkgs.stdenv.hostPlatform.system;
       grokBotPkg = inputs.grok-bot.packages.${system}.default;
       garden = "${config.home.homeDirectory}/Dropbox/AgentGarden";
-      girls = {
-        Eta = "Eng";
-        Kappa = "Eng";
-        Lambda = "Eng";
-        Gamma = "FnA";
-        Iota = "FnA";
-        Xi = "MnI";
-        Zeta = "MnI";
-        Alpha = "Ops";
-        Delta = "Ops";
-        Epsilon = "QAC";
-        Mu = "QAC";
-        Nu = "QAC";
-        Beta = "RnD";
-        Omicron = "RnD";
-        Sigma = "RnD";
-        Theta = "RnD";
-      };
+      girls = self.lib.gardenGirls;
       mkLauncher =
         prefix: bin: girl: dept:
         pkgs.writeShellScriptBin "${prefix}-${lib.toLower girl}" ''
@@ -53,9 +105,9 @@
           exec ${bin} "$@"
         '';
       launchers = lib.concatLists (
-        lib.mapAttrsToList (girl: dept: [
-          (mkLauncher "code" (lib.getExe pkgs.claude-code) girl dept)
-          (mkLauncher "agy" "${pkgs.antigravity-cli}/bin/agy" girl dept)
+        lib.mapAttrsToList (girl: g: [
+          (mkLauncher "code" (lib.getExe pkgs.claude-code) girl g.dept)
+          (mkLauncher "agy" "${pkgs.antigravity-cli}/bin/agy" girl g.dept)
         ]) girls
       );
     in

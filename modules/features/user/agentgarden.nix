@@ -154,6 +154,22 @@
         (mkLocalChat "qwen3.5" "-m ${modelDir}/Qwen3.5-2B/Qwen3.5-2B-Q4_K_M.gguf -ngl 99 -c 65536")
         (mkLocalChat "qwen4" "-m ${modelDir}/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -ngl 99 --n-cpu-moe 40 -ot per_layer_token_embd=CPU -c 32768 -ctk q8_0 -ctv q8_0")
       ];
+      # hermes-<girl>: Hermes CLI pinned to that girl's profile (-p, so the
+      # sticky default profile does not matter), started in her Garden folder
+      # (terminal.cwd = "." uses the launch dir). Girls with hermes = true in
+      # flake.lib.gardenGirls (agents.nix). Extra args pass through, e.g.
+      # `hermes-eta gateway status`.
+      hermesLaunchers = lib.mapAttrsToList (
+        girl: g:
+        let
+          bin = "hermes-${lib.toLower girl}";
+          dir = "${gardenDir}/${g.dept}/${girl}";
+        in
+        pkgs.writeShellScriptBin bin ''
+          cd ${lib.escapeShellArg dir} || { echo "${bin}: ${dir} missing" >&2; exit 1; }
+          exec ${hermesPkg}/bin/hermes -p ${lib.toLower girl} "$@"
+        ''
+      ) (lib.filterAttrs (_: g: g.hermes) self.lib.gardenGirls);
       localChatCompletion = ''
         complete -c %s -f -n __fish_is_first_arg -a "(path basename (path dirname ${gardenDir}/*/*/PERSONA.md))" -d "Garden persona"
       '';
@@ -174,7 +190,7 @@
         })
       ];
 
-      home.packages = localChats;
+      home.packages = localChats ++ hermesLaunchers;
       xdg.configFile."fish/completions/qwen3.5.fish".text =
         builtins.replaceStrings [ "%s" ] [ "qwen3.5" ]
           localChatCompletion;
