@@ -1,5 +1,6 @@
 { self, inputs, ... }: {
-  # Agent Garden: Hermes Agent + SuperGrok OAuth. Imports homeModules.agents (Grok Bot, Claude Code, Antigravity CLI, Herdr, Cursor).
+  # Agent Garden: Hermes Agent + SuperGrok OAuth. Imports homeModules.agents (Grok Bot, Claude Code, Antigravity CLI, Herdr, Cursor)
+  # and homeModules.gardendecider (local decider-routing scorer).
   # Import once from a host home module (unisonHome):
   #   imports = [ self.homeModules.catfish self.homeModules.agentgarden ];
   # Do not also import agents. This module already pulls it in.
@@ -118,6 +119,7 @@
         inputs.hermes-agent.homeManagerModules.default
         self.homeModules.denix
         self.homeModules.agents
+        self.homeModules.gardendecider
         (self.lib.mkHermesDashboard {
           binName = "hermes-dashboard-desktop";
           appName = "hermes";

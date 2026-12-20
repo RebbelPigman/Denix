@@ -101,6 +101,7 @@ modules/
       workstation.nix                # nixosModules.workstation — EFI systemd-boot, latest kernel, linger, BT, PipeWire, printing, power
     user/                            # homeModules.*
       agentgarden.nix                # Hermes Agent + proxy + dashboard (imports agents)
+      gardendecider.nix              # GardenDecider local scorer for Hermes decider-routing (imported by agentgarden)
       agents.nix                     # Grok Bot + Claude Code + Antigravity CLI + Herdr (imports cursor)
       catfish.nix                    # shared fish + kitty + neovim checkout + visidata
       cursor.nix                     # wrapped Cursor IDE + extensions + settings/keybindings
@@ -136,12 +137,13 @@ System:
 
 User:
   agentgarden ──▶ agents ──▶ cursor
+       └──────▶ gardendecider
 ```
 
 Rules that fall out of that graph:
 
 - **Import `core` directly only on hosts without `desk` or `office`** (`Acetus`, `Default`). Never import `sway` directly on any host.
-- **Never import `agents` or `cursor` alongside `agentgarden`** (`agentgarden` pulls both in).
+- **Never import `agents`, `cursor` or `gardendecider` alongside `agentgarden`** (`agentgarden` pulls them in).
 - **Keep Plasma and Niri user themes separate.** `nixosModules.plasma` attaches `homeModules.{plasma,karousel}` via `home-manager.sharedModules` (which standalone `home-manager switch` does not see). Keep `office`/`plasma`/`karousel` off niri hosts, and keep `tela` off Plasma hosts and off `sharedModules` (`gtk.iconTheme.package` is not merge-safe if attached twice).
 
 ### System activation — `hosts/<Host>/configuration.nix`
@@ -216,7 +218,8 @@ flake.homeModules.aureliusHome = { ... }: {
 | `denix` | Declares Home Manager `options.denix.flakePath` (default `"${config.home.homeDirectory}/Dropbox/Projects/Denix"`) | Deduplicated via `key`; imported by `myHomeManager`, `catfish`, and `agentgarden` so standalone HM works too |
 | `catfish` | `fish` (aliases `ff`/`yz`/`vi`/`vim`, abbrs `nixos-test`, `nixos-switch`, `git-acp`, Hermes launchers), `kitty` (`shell = "fish"`, Catppuccin Mocha, tall layout/maps), `neovim` (activation clones/fast-forwards `RebbelPigman/nvim` into `~/.config/nvim`), `visidata` + `.visidatarc` | Abbrs use `denix.flakePath` and assume hostname equals flake attr |
 | `tela` | GTK `adw-gtk3-dark` + `Tela-circle-dark`, Qt `qt6ct`/`qt5ct` Fusion setup referencing Noctalia's `qt6ct/colors/noctalia.conf`, forces `QT_QPA_PLATFORMTHEME=qt6ct` | Activation overwrites `qt6ct.conf` / `qt5ct.conf` every run (leave `colors/noctalia.conf` unmanaged). Import once on niri hosts only |
-| `agentgarden` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, limp-mode timers removed (`limpmode-on` 2026-12-15, `limpmode-off` 2026-12-17; limp mode off permanently, external `~/Dropbox/AgentGarden/Scripts/limpMode.sh` left for manual use) | Pulls `agents`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
+| `agentgarden` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `gardendecider` scorer (`:18421`), `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, limp-mode timers removed (`limpmode-on` 2026-12-15, `limpmode-off` 2026-12-17; limp mode off permanently, external `~/Dropbox/AgentGarden/Scripts/limpMode.sh` left for manual use) | Pulls `agents` and `gardendecider`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
+| `gardendecider` | `gardendecider.service` user unit: GardenDecider v1 scorer on `127.0.0.1:18421`, Nix Python (`numpy`, `scipy`, `scikit-learn`, `joblib`), code/model/thresholds from `~/Dropbox/Projects/GardenDecider`, `Before=hermes-agent.service`, `MemoryMax=600M`. The `decider-routing` plugin fails open to the mid tier when it is down | Imported by `agentgarden`. Do not import separately |
 | `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`), `herdr` | Pulls `cursor`. Do not import alongside `agentgarden` |
 | `cursor` | `code-cursor` (`--classic`) wrapped with Catppuccin Mocha, Google Antigravity, VSCodeVim, `anysphere.remote-ssh` (Cursor gallery), and `anthropic.claude-code` (nixpkgs); manages `~/.config/Cursor/User/{settings,keybindings}.json` (theme, fish terminal, `alt+l`); removes stale `~/.gemini/bin/agy` override symlinks | Imported by `agents`. Pair with `nixosModules.nixLd` so Google Antigravity's downloaded backend can execute |
 | `jupyter` | Unified `python3.withPackages` env (JupyterLab, numpy/pandas/polars/pyarrow/scipy/statsmodels/sympy/scikit-learn/matplotlib/seaborn/plotly, `jupyterlab-vim`, `catppuccin-jupyterlab` 0.2.5 wheel), `overrides.json` (Mocha mauve, side-by-side), `jupyter-lab-desktop` (`127.0.0.1` + `qute-app jupyter` in passthrough mode) + desktop entry | Saved settings under `~/.jupyter/lab/user-settings` still win over `overrides.json` |
