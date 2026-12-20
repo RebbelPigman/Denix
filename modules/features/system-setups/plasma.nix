@@ -115,6 +115,10 @@
           theme = "Scratchy";
           colorScheme = "CatppuccinMochaMauve";
           iconTheme = "Tela-circle-purple-dark";
+          cursor = {
+            theme = "Kitty";
+            size = 48;
+          };
           widgetStyle = "Breeze";
           windowDecorations = {
             library = "org.kde.breeze";
@@ -373,7 +377,6 @@
           };
           kcminputrc.Mouse = {
             X11LibInputXAccelProfileFlat = true;
-            cursorSize = 48;
           };
           katerc."KTextEditor Renderer"."Color Theme" = "Catppuccin Mocha";
           plasma-localerc.Formats.LANG = "en_ZA.UTF-8";

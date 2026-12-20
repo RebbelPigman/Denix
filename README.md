@@ -70,6 +70,7 @@ modules/
       fuzzel.nix                     # packages.myFuzzel (shared by niri + sway; not a nixosModule)
       fzf.nix                        # nixosModules.fzf — FZF_DEFAULT_OPTS colors
       kitty.nix                      # nixosModules.kitty + packages.myKittyConfig (shared with catfish) + TERMINAL
+      kitty-cursor.nix               # nixosModules.kittyCursor + packages.kittyCursor (Kitty cat XCursor theme)
       niri.nix                       # nixosModules.niri + packages.myNiri
       noctalia.toml                  # v5 TOML settings baked into myNoctalia
       noctalia.nix                   # packages.myNoctalia (wrapped v5 pkgs.noctalia; not a nixosModule)
@@ -131,8 +132,8 @@ Nothing in `features/` activates itself. Hosts opt in via `imports`, respecting 
 
 ```
 System:
-  office ──▶ plasma ──▶ desk ──▶ core ──▶ sway, qutebrowser, kitty, bat, atuin, btop,
-                │                          zellij, fastfetch, fzf, yazi, denixWeeklySwitch
+  office ──▶ plasma ──▶ desk ──▶ core ──▶ sway, qutebrowser, kitty, kittyCursor, bat, atuin,
+                │                          btop, zellij, fastfetch, fzf, yazi, denixWeeklySwitch
                 ├──▶ karousel (system packages)
                 └──▶ home-manager.sharedModules: [ homeModules.plasma, homeModules.karousel ]
 
@@ -198,6 +199,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | `niri` + `noctalia` + `fuzzel` | `packages.myNiri` (starts `myNoctalia` + `dropbox`, xwayland-satellite, named workspaces `Browser` / `Desk` / `Drawr`, binds incl. `Mod+D` `myFuzzel`, `Mod+F4` grok-bot, `Mod+F5` qutebrowser, `Mod+F9` obsidian, `Mod+F10` cursor, `Mod+F11` quarto), `packages.myNoctalia`, `packages.myFuzzel` | Window rules place Brave/Chrome on `Browser`; Obsidian, qutebrowser, `qute-*`, and Cursor on `Desk`; `kitty-drawr`, Steam, Vesktop, and grok-bot on `Drawr`. `myNoctalia` wraps `pkgs.noctalia` (v5) with `NOCTALIA_CONFIG_HOME` built from `noctalia.toml` + `flake.lib.theme` and validated at build time with `noctalia config validate` |
 | `yazi` | Catppuccin Mocha flavor, openers (`edit` → themed `vim`, `open` → `myQutebrowser`, `play` → `mpv`), themed `vim`/`mpv`/`imv` configs, `EDITOR`/`VISUAL=vim`, image/audio/video/text MIME defaults | `desk` overrides text MIME defaults to Kate with `lib.mkForce` |
 | `kitty`, `bat`, `atuin`, `btop`, `zellij`, `fastfetch`, `fzf` | Catppuccin Mocha system defaults for each terminal/CLI tool (`TERMINAL=kitty`, `ZELLIJ_CONFIG_DIR=/etc/zellij`, `FZF_DEFAULT_OPTS`, `hiPrio` `btop` wrap) | `catfish`'s `~/.config/kitty/kitty.conf` includes `packages.myKittyConfig` and sets `shell fish` |
+| `kittyCursor` | Kitty black cat XCursor theme (art by Noiire, commissioned by Ziron; Linux port from the KDE Store) fetched from `RebbelPigman/KittyCursor` into `/run/current-system/sw/share/icons/Kitty`; `XCURSOR_THEME=Kitty` default | Sway exports `XCURSOR_THEME=Kitty` (size 48), niri `cursor.xcursor-theme = "Kitty"` (size 24), plasma-manager `workspace.cursor` Kitty 48 |
 | `desk` | `gvfs`, Nautilus, Kate, Zathura, qBittorrent, Anki, Obsidian, Dropbox, Brave, Chrome, media/archive/Wayland utilities, desktop MIME defaults, `denix-wallpapers-sync` user service (`~/Wallpapers` ↔ `RebbelPigman/catppuccin-mocha-wallpapers`) | Pulls `core` |
 | `plasma` + `karousel` | Plasma 6 (Wayland), KDE utilities, Catppuccin KDE mocha/mauve, Karousel + `kwin-script-geometry-change`; `homeModules.{plasma,karousel}` apply plasma-manager rice (Scratchy, Breeze/GTK fix, BlexMono, 3 desktops `Browser`/`Desk`/`Drawr`, KWin + Karousel window rules and shortcuts mirroring Niri) | Pulls `desk` + `karousel`; attaches home rice via `sharedModules` |
 | `office` | LibreOffice-qt6, Hunspell en-GB/en-US, pdfarranger, TeXstudio, `texliveMedium` + math/bib packages, Ghostscript, Poppler, Krita, GIMP, Kdenlive | Pulls `plasma` |
@@ -381,6 +383,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | JupyterLab + qute-app launcher | `modules/features/user/jupyter.nix` |
 | Quarto CLI | `modules/features/user/quarto.nix` |
 | qutebrowser, `qute-app`, Greasemonkey page themes | `modules/features/system-programs/qutebrowser.nix`, `qutebrowser-userstyles.py` |
+| Kitty cursor theme | `modules/features/system-programs/kitty-cursor.nix` |
 | Terminal/CLI program themes (`kitty`, `bat`, `atuin`, `btop`, `zellij`, `fastfetch`, `fzf`, `yazi` + `vim`/`mpv`/`imv`) | `modules/features/system-programs/<name>.nix` |
 | SSH client hosts, Aurelius → Unison dashboard tunnel | `modules/features/user/lan-ssh-client.nix` |
 | Bootloader, users, hostname, linger, hardware, per-host SSH | `modules/hosts/<Host>/{configuration,hardware-configuration,home}.nix` |

@@ -15,6 +15,7 @@
         self.nixosModules.sway
         self.nixosModules.qutebrowser
         self.nixosModules.kitty
+        self.nixosModules.kittyCursor
         self.nixosModules.bat
         self.nixosModules.atuin
         self.nixosModules.btop

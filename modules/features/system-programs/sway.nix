@@ -84,7 +84,7 @@
               export QT_QPA_PLATFORMTHEME=kde
               export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
               export GTK_THEME=Breeze
-              export XCURSOR_THEME=breeze_cursors
+              export XCURSOR_THEME=Kitty
               export XCURSOR_SIZE=48
             ''
           else
