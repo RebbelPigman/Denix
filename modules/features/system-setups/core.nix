@@ -118,6 +118,7 @@
 
         environment.systemPackages = with pkgs; [
           git
+          gh
           wget
           lynx
           eza
