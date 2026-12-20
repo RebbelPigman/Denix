@@ -94,7 +94,9 @@
           fi
 
           log "switch $attr"
-          /run/current-system/sw/bin/nixos-rebuild switch --flake "$flake#$attr"
+          # Root opening a rebb-owned git checkout as git+file:// fails libgit2
+          # "not owned by current user". path: uses the tree and skips that check.
+          /run/current-system/sw/bin/nixos-rebuild switch --flake "path:$flake#$attr"
           log "gc (boot entries + store older than 30d)"
           ${denixGc}/bin/denix-gc
           log "done"
