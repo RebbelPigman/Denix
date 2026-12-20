@@ -113,6 +113,44 @@
             grok-4.6: low
             grok-4.7: medium
       '';
+      # Local llama.cpp chat launchers: `qwen3.5 [girl] [llama-cli args]`,
+      # `qwen4 [girl] [llama-cli args]`. girl = any Garden folder with a
+      # PERSONA.md (case-insensitive); none = plain chat. llama-cli comes from
+      # nixosModules.llamaCpp (Unison). Settings tested on the GTX 1650:
+      # qwen3.5 64k f16 KV ~2.6 GB VRAM; qwen4 32k q8_0 KV ~3.67 GB (one at a time).
+      gardenDir = "${config.home.homeDirectory}/Dropbox/AgentGarden";
+      modelDir = "${config.home.homeDirectory}/Models/llama";
+      mkLocalChat =
+        name: modelArgs:
+        pkgs.writeShellApplication {
+          inherit name;
+          runtimeInputs = [ pkgs.coreutils ];
+          text = ''
+            shopt -s nullglob nocaseglob
+            persona=()
+            if [ $# -gt 0 ] && [ "''${1#-}" = "$1" ]; then
+              matches=(${lib.escapeShellArg gardenDir}/*/"$1"/PERSONA.md)
+              if [ ''${#matches[@]} -eq 0 ]; then
+                echo "${name}: no Garden member '$1' with a PERSONA.md" >&2
+                exit 1
+              fi
+              persona=(-sysf "''${matches[0]}")
+              shift
+            fi
+            if ! command -v llama-cli >/dev/null; then
+              echo "${name}: llama-cli not on PATH (nixosModules.llamaCpp)" >&2
+              exit 1
+            fi
+            exec llama-cli ${modelArgs} -fa on -rea off --temp 0.7 "''${persona[@]}" "$@"
+          '';
+        };
+      localChats = [
+        (mkLocalChat "qwen3.5" "-m ${modelDir}/Qwen3.5-2B/Qwen3.5-2B-Q4_K_M.gguf -ngl 99 -c 65536")
+        (mkLocalChat "qwen4" "-m ${modelDir}/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -ngl 99 --n-cpu-moe 40 -ot per_layer_token_embd=CPU -c 32768 -ctk q8_0 -ctv q8_0")
+      ];
+      localChatCompletion = ''
+        complete -c %s -f -n __fish_is_first_arg -a "(path basename (path dirname ${gardenDir}/*/*/PERSONA.md))" -d "Garden persona"
+      '';
     in
     {
       imports = [
@@ -129,6 +167,14 @@
           port = dashPort;
         })
       ];
+
+      home.packages = localChats;
+      xdg.configFile."fish/completions/qwen3.5.fish".text =
+        builtins.replaceStrings [ "%s" ] [ "qwen3.5" ]
+          localChatCompletion;
+      xdg.configFile."fish/completions/qwen4.fish".text =
+        builtins.replaceStrings [ "%s" ] [ "qwen4" ]
+          localChatCompletion;
 
       home.sessionVariables.HERMES_HOME = hermesHome;
       home.sessionVariables.HERMES_MANAGED_DIR = "${managedScope}";
