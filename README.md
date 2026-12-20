@@ -70,6 +70,7 @@ modules/
       fuzzel.nix                     # packages.myFuzzel (shared by niri + sway; not a nixosModule)
       fzf.nix                        # nixosModules.fzf — FZF_DEFAULT_OPTS colors
       kitty.nix                      # nixosModules.kitty + packages.myKittyConfig (shared with catfish) + TERMINAL
+      llama-cpp.nix                  # nixosModules.llamaCpp — CUDA llama.cpp (sm_75) + ~/Models/llama (Unison)
       niri.nix                       # nixosModules.niri + packages.myNiri
       noctalia.toml                  # v5 TOML settings baked into myNoctalia
       noctalia.nix                   # packages.myNoctalia (wrapped v5 pkgs.noctalia; not a nixosModule)
@@ -207,6 +208,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | `hermesRebuild` | `denix-rebuild {test\|boot\|switch}` (builds as `rebb` with `--override-input hermes-agent github:NousResearch/hermes-agent`, activates via `systemd-run`) + NOPASSWD sudo for `nixos-rebuild` / `denix-rebuild` | Never pass `--sudo` to `nixos-rebuild`; outer `sudo` is required |
 | `denixWeeklySwitch` | Sunday 20:00 `Persistent = true` timer (`git pull --ff-only` as checkout owner → `nixos-rebuild switch` from lockfile → `denix-gc`), plus `denix-gc` binary (30d GC + `switch-to-configuration boot` to prune ESP entries) | Imported by `core`; skips cleanly if `/home/rebb/Dropbox/Projects/Denix` is absent; does not run `nix flake update` |
 | `nixLd` | `programs.nix-ld.enable = true` | Lets downloaded dynamically linked binaries (e.g. Cursor's Google Antigravity extension backend) run on NixOS |
+| `llamaCpp` | `llama-cpp` 1.1.0 with `cudaSupport` and `CMAKE_CUDA_ARCHITECTURES=75` (GTX 1650 only; built locally, no CUDA binary cache), `llama-cli`/`llama-server`/`llama-bench` on PATH, `~/Models/llama` via tmpfiles | Unison only. Keep models on NVMe, never `~/Dropbox`. Qwen4 GGUFs (`qwen4exp`) need `--ple` or the `-00002` table shard; keep the table on CPU with `-ot per_layer_token_embd=CPU` |
 | `waydroid` *(unimported)* | `waydroid-nftables` + `net.ipv4.ip_forward = 1` (does not enable `networking.nftables`) | First setup after switching: `sudo waydroid init -s GAPPS && sudo systemctl start waydroid-container && waydroid session start && waydroid show-full-ui` |
 | `windows` *(unimported)* | VirtualBox + PUEL Extension Pack, `kvm.enable_virt_at_load=0`, `denix-windows-vm {ensure\|install\|status}`, OEM ACPI `MSDM` table passthrough, `options.denix.windows.*` | Reboot required after enabling for `kvm.enable_virt_at_load=0`. State/keys stay in `/var/lib/denix-windows` (mode 700, off-repo). Defaults: 8192 MB RAM, 4 CPUs, 100 GiB VDI |
 | `tiny` *(unimported)* | Archived legacy Xorg + i3 + st + rofi core | Conflicts with `core` (`xserver.enable = false`) |
@@ -234,7 +236,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
 | **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `coms`, `lanSsh`, `lanShareClient`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
-| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
+| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare`, `llamaCpp` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
 | **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
 
@@ -351,6 +353,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | File manager / MIME / desktop GUI apps | `modules/features/system-setups/desk.nix` |
 | Steam / Heroic / Proton-GE / Prism | `modules/features/system-setups/game.nix` |
 | Vesktop (Discord) / Proton Mail | `modules/features/system-setups/coms.nix` |
+| llama.cpp (local LLM, CUDA) | `modules/features/system-programs/llama-cpp.nix` |
 | Waydroid | `modules/features/system-programs/waydroid.nix` |
 | Niri binds, outputs, window rules | `modules/features/system-programs/niri.nix` |
 | Sway binds, outputs, window rules, mako, swaylock | `modules/features/system-programs/sway.nix` |
