@@ -38,7 +38,7 @@
         self.homeModules.catfish
         self.homeModules.tela
         self.homeModules.jupyter
-        self.homeModules.agents
+        self.homeModules.cursor
         self.homeModules.quarto
         self.homeModules.lanSshClient
         self.homeModules.hermesRemoteWebui

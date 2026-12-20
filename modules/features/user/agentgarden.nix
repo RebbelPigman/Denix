@@ -1,9 +1,9 @@
 { self, inputs, ... }: {
-  # Agent Garden: Hermes Agent + SuperGrok OAuth. Imports homeModules.agents (Grok Bot, Claude Code, Antigravity CLI, Herdr, Cursor)
+  # Agent Garden: Hermes Agent + SuperGrok OAuth. Imports homeModules.agents (Grok Bot, Claude Code, Antigravity CLI, Herdr; not Cursor)
   # and homeModules.gardendecider (local decider-routing scorer).
   # Import once from a host home module (unisonHome):
-  #   imports = [ self.homeModules.catfish self.homeModules.agentgarden ];
-  # Do not also import agents. This module already pulls it in.
+  #   imports = [ self.homeModules.catfish self.homeModules.agentgarden self.homeModules.cursor ];
+  # Do not also import agents. This module already pulls it in. Import cursor beside it for the IDE.
   # Do not also add this to home-manager.sharedModules.
   # Limp-mode: both timers removed (limp mode off permanently). limpmode-on removed 2026-12-15, limpmode-off removed 2026-12-17 by Rebb's order.
   #

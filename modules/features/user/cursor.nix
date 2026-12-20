@@ -1,4 +1,4 @@
-{ ... }: {
+{ self, ... }: {
   # Cursor IDE. pkgs.code-cursor wrapped via vscode-with-extensions:
   # Catppuccin Mocha theme, Google's Antigravity companion, and VSCodeVim
   # for vi motions in the editor (all three marketplace VSIX, not in the
@@ -9,9 +9,10 @@
   # VSX or Microsoft's). The wrapper's --extensions-dir is read-only, so it
   # is pinned here. Microsoft's ms-vscode-remote.remote-ssh refuses to
   # activate on non-Microsoft-branded builds, Cursor included.
-  # homeModules.agents imports this. Do not also import it from a host
-  # that already imports agents or agentgarden.
+  # Imports homeModules.agents (CLIs + per-girl launchers). Import cursor on a
+  # host that wants the IDE; it may sit beside agentgarden (agents dedups by key).
   flake.homeModules.cursor = { pkgs, config, ... }: {
+    imports = [ self.homeModules.agents ];
     home.packages = [
       (pkgs.vscode-with-extensions.override {
         vscode = pkgs.code-cursor.override { commandLineArgs = "--classic"; };

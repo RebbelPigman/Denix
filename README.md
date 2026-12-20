@@ -103,7 +103,7 @@ modules/
     user/                            # homeModules.*
       agentgarden.nix                # Hermes Agent + proxy + dashboard (imports agents)
       gardendecider.nix              # GardenDecider local scorer for Hermes decider-routing (imported by agentgarden)
-      agents.nix                     # Grok Bot + Claude Code + Antigravity CLI + Herdr (imports cursor)
+      agents.nix                     # Grok Bot + Claude Code + Antigravity CLI + Herdr + per-girl launchers (base, keyed)
       catfish.nix                    # shared fish + kitty + neovim checkout + visidata
       cursor.nix                     # wrapped Cursor IDE + extensions + settings/keybindings
       denix.nix                      # homeModules.denix — shared denix.flakePath option (deduplicated via key)
@@ -137,14 +137,15 @@ System:
                 └──▶ home-manager.sharedModules: [ homeModules.plasma, homeModules.karousel ]
 
 User:
-  agentgarden ──▶ agents ──▶ cursor
+  agentgarden ──▶ agents      (base, deduplicated by key "denix-agents")
        └──────▶ gardendecider
+  cursor ──────▶ agents
 ```
 
 Rules that fall out of that graph:
 
 - **Import `core` directly only on hosts without `desk` or `office`** (`Acetus`, `Default`). Never import `sway` directly on any host.
-- **Never import `agents`, `cursor` or `gardendecider` alongside `agentgarden`** (`agentgarden` pulls them in).
+- **Pick one of: `agents` alone, `cursor` (+ agents), `agentgarden` (+ agents), or `cursor` + `agentgarden` together.** `agents` is keyed, so the shared import is safe. Never import `gardendecider` alongside `agentgarden`.
 - **Keep Plasma and Niri user themes separate.** `nixosModules.plasma` attaches `homeModules.{plasma,karousel}` via `home-manager.sharedModules` (which standalone `home-manager switch` does not see). Keep `office`/`plasma`/`karousel` off niri hosts, and keep `tela` off Plasma hosts and off `sharedModules` (`gtk.iconTheme.package` is not merge-safe if attached twice).
 
 ### System activation — `hosts/<Host>/configuration.nix`
@@ -222,8 +223,8 @@ flake.homeModules.aureliusHome = { ... }: {
 | `tela` | GTK `adw-gtk3-dark` + `Tela-circle-dark`, Qt `qt6ct`/`qt5ct` Fusion setup referencing Noctalia's `qt6ct/colors/noctalia.conf`, forces `QT_QPA_PLATFORMTHEME=qt6ct` | Activation overwrites `qt6ct.conf` / `qt5ct.conf` every run (leave `colors/noctalia.conf` unmanaged). Import once on niri hosts only |
 | `agentgarden` | `hermes-agent` gateway (`xai-oauth`, default `grok-4.7`, `gateway.multiplex_profiles`, `systemd` on unit PATH, `approvals.mode = smart`), `HERMES_MANAGED_DIR` (`agent.reasoning_overrides` for `grok-4.3`..`4.7`), Catppuccin skin/dashboard theme seeded to all profiles, `gardendecider` scorer (`:18421`), `hermes-proxy` (`:8645`), Web Dashboard (`:9119`) + `qute-app` desktop entry, limp-mode timers removed (`limpmode-on` 2026-12-15, `limpmode-off` 2026-12-17; limp mode off permanently, external `~/Dropbox/AgentGarden/Scripts/limpMode.sh` left for manual use), local chat launchers `qwen3.5 [girl]` (Qwen3.5-2B, 64k f16 KV) and `qwen4 [girl]` (Qwen4-35B-A3B, 32k q8_0 KV) loading the girl's `PERSONA.md` via `llama-cli -sysf`, with fish tab-completion of Garden names (needs `llamaCpp` on the host; one model on the GPU at a time), and `hermes-<girl>` (Hermes CLI with `-p <girl>`, started in her Garden folder; girls with `hermes = true` in `flake.lib.gardenGirls`) | Pulls `agents` and `gardendecider`. Host must set `users.users.<name>.linger = true`. First run: `hermes auth add xai-oauth`; API server (`:8642`) reads `API_SERVER_KEY` from `~/Hermes/secrets.env` |
 | `gardendecider` | `gardendecider.service` user unit: GardenDecider v1 scorer on `127.0.0.1:18421`, Nix Python (`numpy`, `scipy`, `scikit-learn`, `joblib`), code/model/thresholds from `~/Dropbox/Projects/GardenDecider`, `Before=hermes-agent.service`, `MemoryMax=600M`. The `decider-routing` plugin fails open to the mid tier when it is down | Imported by `agentgarden`. Do not import separately |
-| `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`), `herdr`, per-girl launchers `code-<girl>` (claude) and `agy-<girl>` (agy) that start in `~/Dropbox/AgentGarden/<Dept>/<Girl>` (girls listed in `flake.lib.gardenGirls`, defined in `agents.nix`) | Pulls `cursor`. Add a new girl to `flake.lib.gardenGirls` (`hermes = true` if she has a Hermes profile). Do not import alongside `agentgarden` |
-| `cursor` | `code-cursor` (`--classic`) wrapped with Catppuccin Mocha, Google Antigravity, VSCodeVim, `anysphere.remote-ssh` (Cursor gallery), and `anthropic.claude-code` (nixpkgs); manages `~/.config/Cursor/User/{settings,keybindings}.json` (theme, fish terminal, `alt+l`); removes stale `~/.gemini/bin/agy` override symlinks | Imported by `agents`. Pair with `nixosModules.nixLd` so Google Antigravity's downloaded backend can execute |
+| `agents` | `grok-bot`, `claude-code` (unfree native binary, updates via `flake.lock`), `antigravity-cli` (`agy`), `herdr`, per-girl launchers `code-<girl>` (claude) and `agy-<girl>` (agy) that start in `~/Dropbox/AgentGarden/<Dept>/<Girl>` (girls listed in `flake.lib.gardenGirls`, defined in `agents.nix`) | Base module, deduplicated by `key = "denix-agents"`; imported by `cursor` and `agentgarden`, or alone. Add a new girl to `flake.lib.gardenGirls` (`hermes = true` if she has a Hermes profile) |
+| `cursor` | `code-cursor` (`--classic`) wrapped with Catppuccin Mocha, Google Antigravity, VSCodeVim, `anysphere.remote-ssh` (Cursor gallery), and `anthropic.claude-code` (nixpkgs); manages `~/.config/Cursor/User/{settings,keybindings}.json` (theme, fish terminal, `alt+l`); removes stale `~/.gemini/bin/agy` override symlinks | Imports `agents`. Pair with `nixosModules.nixLd` so Google Antigravity's downloaded backend can execute |
 | `jupyter` | Unified `python3.withPackages` env (JupyterLab, numpy/pandas/polars/pyarrow/scipy/statsmodels/sympy/scikit-learn/matplotlib/seaborn/plotly, `jupyterlab-vim`, `catppuccin-jupyterlab` 0.2.5 wheel), `overrides.json` (Mocha mauve, side-by-side), `jupyter-lab-desktop` (`127.0.0.1` + `qute-app jupyter` in passthrough mode) + desktop entry | Saved settings under `~/.jupyter/lab/user-settings` still win over `overrides.json` |
 | `quarto` | `pkgs.quarto` publishing CLI | Bound to `Mod+F11` in `niri.nix` |
 | `karousel` | `plasma-manager` Karousel tiling shortcuts, gaps, preset widths, window rules | Plasma-only; attached by `nixosModules.plasma` `sharedModules` |
@@ -235,8 +236,8 @@ flake.homeModules.aureliusHome = { ... }: {
 
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
-| **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `coms`, `lanSsh`, `lanShareClient`, `nixLd` | `catfish`, `tela`, `jupyter`, `agents`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
-| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare`, `llamaCpp` | `catfish`, `agentgarden`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
+| **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `coms`, `lanSsh`, `lanShareClient`, `nixLd` | `catfish`, `tela`, `jupyter`, `cursor`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
+| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare`, `llamaCpp` | `catfish`, `agentgarden`, `cursor`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
 | **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
 
