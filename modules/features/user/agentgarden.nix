@@ -126,15 +126,21 @@
           inherit name;
           runtimeInputs = [ pkgs.coreutils ];
           text = ''
-            shopt -s nullglob nocaseglob
+            shopt -s nullglob
             persona=()
             if [ $# -gt 0 ] && [ "''${1#-}" = "$1" ]; then
-              matches=(${lib.escapeShellArg gardenDir}/*/"$1"/PERSONA.md)
-              if [ ''${#matches[@]} -eq 0 ]; then
+              want=''${1,,}
+              for f in ${lib.escapeShellArg gardenDir}/*/*/PERSONA.md; do
+                girl=$(basename "$(dirname "$f")")
+                if [ "''${girl,,}" = "$want" ]; then
+                  persona=(-sysf "$f")
+                  break
+                fi
+              done
+              if [ ''${#persona[@]} -eq 0 ]; then
                 echo "${name}: no Garden member '$1' with a PERSONA.md" >&2
                 exit 1
               fi
-              persona=(-sysf "''${matches[0]}")
               shift
             fi
             if ! command -v llama-cli >/dev/null; then
