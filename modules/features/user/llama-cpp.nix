@@ -1,0 +1,99 @@
+{ ... }:
+{
+  # llama.cpp local LLM runner, CUDA build for the Unison GTX 1650 (Turing, sm_75, 4 GB),
+  # plus the qwen3.5 / qwen4 chat launchers. Home Manager module, imported by
+  # homeModules.agentgarden (Unison). Do not import it separately.
+  #
+  # Pinned to an upstream release tag, not nixpkgs 1.1.0 (build 12774). 1.1.0 has the
+  # qwen4exp arch but not the "qwen4" pre-tokenizer, so Qwen4 GGUFs fail with
+  # "unknown pre-tokenizer type: 'qwen4'". Upstream added it in #33626 (2026-12-03).
+  # To bump: set tag/rev, set src hash from
+  #   nix flake prefetch --json github:ggml-org/llama.cpp/<rev>
+  # then build once with npmDepsHash = lib.fakeHash and copy the "got:" hash.
+  # Drop this override when nixpkgs llama-cpp passes the tag.
+  #
+  # CUDA is built for sm_75 only. The nixpkgs default compiles every capability
+  # and takes hours. Last -D wins in CMake, so appended flags override the defaults.
+  # No CUDA binary cache is configured; nixos-rebuild compiles this locally (~2 h).
+  #
+  # Qwen4 GGUFs: keep the n-gram table (per_layer_token_embd, the -00002 shard or
+  # --ple file) on CPU with -ot per_layer_token_embd=CPU; mmap reads it on demand.
+  # Models live on the NVMe root, never ~/Dropbox: ~/Models/llama/.
+  # CUDA does not need nvidia-offload; that wrapper is only for PRIME rendering.
+  #
+  # Launchers: `qwen3.5 [girl] [llama-cli args]`, `qwen4 [girl] [llama-cli args]`.
+  # girl = any ~/Dropbox/AgentGarden/<Dept>/<Girl>/PERSONA.md (case-insensitive),
+  # loaded with -sysf; none = plain chat. Fish completes Garden names.
+  # Settings tested on the GTX 1650 (one model on the GPU at a time):
+  # qwen3.5 64k f16 KV ~2.6 GB VRAM; qwen4 32k q8_0 KV ~3.67 GB of 3.73.
+  flake.homeModules.llamaCpp =
+    {
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
+    let
+      tag = "b13527";
+      rev = "055a5ff6dc75d2d1bd8b98ea808ee3dac367a904";
+      llama = (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
+        version = "0-${tag}";
+        src = pkgs.fetchFromGitHub {
+          owner = "ggml-org";
+          repo = "llama.cpp";
+          inherit rev;
+          hash = "sha256-E6AWRqoRZi2mauo9GoGHNq9xJ2bvSvDzKJvKb8SzzBY=";
+        };
+        npmDepsHash = "sha256-DTRhawes52okfj8z8F5fhrU7KeAOUoxyAcb1xaaRyiw=";
+        cmakeFlags = (old.cmakeFlags or [ ]) ++ [
+          (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "75")
+          (lib.cmakeFeature "LLAMA_BUILD_NUMBER" (lib.removePrefix "b" tag))
+          (lib.cmakeFeature "LLAMA_BUILD_COMMIT" (builtins.substring 0 7 rev))
+        ];
+      });
+      gardenDir = "${config.home.homeDirectory}/Dropbox/AgentGarden";
+      modelDir = "${config.home.homeDirectory}/Models/llama";
+      mkLocalChat =
+        name: modelArgs:
+        pkgs.writeShellApplication {
+          inherit name;
+          runtimeInputs = [ pkgs.coreutils ];
+          text = ''
+            shopt -s nullglob
+            persona=()
+            if [ $# -gt 0 ] && [ "''${1#-}" = "$1" ]; then
+              want=''${1,,}
+              for f in ${lib.escapeShellArg gardenDir}/*/*/PERSONA.md; do
+                girl=$(basename "$(dirname "$f")")
+                if [ "''${girl,,}" = "$want" ]; then
+                  persona=(-sysf "$f")
+                  break
+                fi
+              done
+              if [ ''${#persona[@]} -eq 0 ]; then
+                echo "${name}: no Garden member '$1' with a PERSONA.md" >&2
+                exit 1
+              fi
+              shift
+            fi
+            exec ${llama}/bin/llama-cli ${modelArgs} -fa on -rea off --temp 0.7 "''${persona[@]}" "$@"
+          '';
+        };
+      chats = {
+        "qwen3.5" = "-m ${modelDir}/Qwen3.5-2B/Qwen3.5-2B-Q4_K_M.gguf -ngl 99 -c 65536";
+        qwen4 = "-m ${modelDir}/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -ngl 99 --n-cpu-moe 40 -ot per_layer_token_embd=CPU -c 32768 -ctk q8_0 -ctv q8_0";
+      };
+    in
+    {
+      home.packages = [ llama ] ++ lib.mapAttrsToList mkLocalChat chats;
+      xdg.configFile = lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair "fish/completions/${name}.fish" {
+          text = ''
+            complete -c ${name} -f -n __fish_is_first_arg -a "(path basename (path dirname ${gardenDir}/*/*/PERSONA.md))" -d "Garden persona"
+          '';
+        }
+      ) chats;
+      systemd.user.tmpfiles.rules = [ "d ${modelDir} 0755 - - -" ];
+    };
+}
