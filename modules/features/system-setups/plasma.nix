@@ -366,10 +366,13 @@
           kwinrc.Xwayland.Scale = 1;
           kwinrc."org.kde.kdecoration2".theme = "Breeze";
           kscreenlockerrc.Daemon.LockGrace = 300;
+          kscreenlockerrc.Greeter.WallpaperPlugin = "org.kde.slideshow";
           kscreenlockerrc."Greeter/Wallpaper/org.kde.slideshow/General" = {
             Color = "30,30,46";
             FillMode = 2;
             SlideshowMode = 0;
+            SlidePaths = "${config.home.homeDirectory}/Wallpapers";
+            SlideInterval = 1800;
           };
           kxkbrc.Layout = {
             Options = "caps:swapescape";
