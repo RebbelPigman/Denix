@@ -112,6 +112,7 @@ modules/
       llama-cpp.nix                  # homeModules.llamaCpp — CUDA llama.cpp (sm_75) + qwen3.5/qwen4 launchers (imported by agentgarden)
       karousel.nix                   # homeModules.karousel — Karousel shortcuts + kwinrc
       lan-ssh-client.nix             # homeModules.lanSshClient + homeModules.hermesRemoteWebui
+      garden-watch.nix               # homeModules.gardenWatch (Unison: code-epsilon + garden-service-watch)
       quarto.nix                     # Quarto CLI (pkgs.quarto)
       tela.nix                       # GTK/Qt Tela-circle + qt6ct/qt5ct setup for niri hosts
   hosts/
@@ -232,6 +233,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | `quarto` | `pkgs.quarto` publishing CLI | Bound to `Mod+F11` in `niri.nix` |
 | `karousel` | `plasma-manager` Karousel tiling shortcuts, gaps, preset widths, window rules | Plasma-only; attached by `nixosModules.plasma` `sharedModules` |
 | `lanSshClient` / `hermesRemoteWebui` | `lanSshClient`: HM-managed `~/.ssh/config` (`programs.ssh.settings`) with `Acetus`/`Aurelius`/`Unison` LAN blocks (`id_ed25519_lan`). `hermesRemoteWebui` (Aurelius): `hermes-webui-tunnel` (`ssh -N -L 9119:127.0.0.1:9119 Unison`) + **Hermes (Unison)** `qute-app` launcher | `~/.ssh/config` is load-bearing (`-F ~/.ssh/config` skips the system include). Each host adds its own `programs.ssh.settings."github.com"` in `home.nix` |
+| `gardenWatch` | Unison-only user units outside Hermes: `code-epsilon.service` (`claude remote-control --name code-epsilon --permission-mode auto` in `~/Dropbox/AgentGarden/QAC/Epsilon`, `Restart=always`, stdout discarded) and `garden-service-watch.service` + `.timer` (runs `~/Dropbox/AgentGarden/Scripts/check-and-restart-services.sh` every 15 min, 07:00-20:45, 15 min start timeout) | Imported only by `unisonHome`. Neither unit depends on or is ordered after `hermes-agent.service` |
 
 ---
 
@@ -240,7 +242,7 @@ flake.homeModules.aureliusHome = { ... }: {
 | Host | System imports | Home imports | Notes |
 | --- | --- | --- | --- |
 | **Aurelius** | `aureliusHardware`, `myHomeManager`, `workstation`, `desk`, `niri`, `coms`, `lanSsh`, `lanShareClient`, `nixLd` | `catfish`, `tela`, `jupyter`, `cursor`, `quarto`, `lanSshClient`, `hermesRemoteWebui` | EFI workstation (systemd-boot, AMD `kvm-amd`, `linuxPackages_latest`, `rebb` with linger, PipeWire, BT, printing). `desk → core → sway`, so `ly` lists niri and sway. Home attr `aureliusHome` / `rebbAurelius` |
-| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare` | `catfish`, `agentgarden`, `cursor`, `jupyter`, `lanSshClient` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
+| **Unison** | `unisonHardware`, `myHomeManager`, `workstation`, `office`, `game`, `coms`, `hermesRebuild`, `lanSsh`, `gdrive`, `lanShare` | `catfish`, `agentgarden`, `cursor`, `jupyter`, `lanSshClient`, `gardenWatch` (+ `plasma`, `karousel` via `sharedModules`) | EFI workstation (systemd-boot, Intel CometLake-H `kvm-intel`, `linuxPackages_latest`, NVIDIA GTX 1650 Mobile PRIME offload `nvidia-offload <cmd>`, `rebb` with linger, PipeWire, BT, printing, `/mnt/hdd` ext4 HDD with `~/Dropbox` bind-mount, rclone GDrive, NFSv4 share). `office → plasma → desk → core → sway`, so `ly` lists Plasma (Wayland) and sway. Home attr `unisonHome` / `rebbUnison` |
 | **Acetus** | `acetusHardware`, `core`, `myHomeManager`, `lanSsh` | `lanSshClient` | Lean `core` + sway host (no `workstation`/`desk`/`game`/`office`), GRUB on `/dev/sda`, `stateVersion` 25.11, `nvidia`/`nouveau` blacklisted, bash login shell (`lanSsh` hands interactive SSH to fish). No `github.com` SSH identity configured yet. Home attr `acetusHome` / `rebbAcetus` |
 | **Default** | `core`, `defaultHardware`, `myHomeManager`, `workstation` | *(bash only)* | Template. `denix.user = "john"`, hostname `default` (attr `Default`), `stateVersion` 26.05. Placeholder root FS (`/dev/disk/by-label/nixos`) and `home.stateVersion = "26.05"` so `nix flake check` passes; replace hardware config before installing |
 
@@ -386,4 +388,5 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Kitty cursor theme | `modules/features/system-programs/kitty-cursor.nix` |
 | Terminal/CLI program themes (`kitty`, `bat`, `atuin`, `btop`, `zellij`, `fastfetch`, `fzf`, `yazi` + `vim`/`mpv`/`imv`) | `modules/features/system-programs/<name>.nix` |
 | SSH client hosts, Aurelius → Unison dashboard tunnel | `modules/features/user/lan-ssh-client.nix` |
+| Unison `code-epsilon` Remote Control server, `garden-service-watch` timer | `modules/features/user/garden-watch.nix` |
 | Bootloader, users, hostname, linger, hardware, per-host SSH | `modules/hosts/<Host>/{configuration,hardware-configuration,home}.nix` |

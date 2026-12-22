@@ -40,6 +40,7 @@
         self.homeModules.cursor
         self.homeModules.jupyter
         self.homeModules.lanSshClient
+        self.homeModules.gardenWatch
       ];
 
       # Preserve Unison's github identity path when HM owns ~/.ssh/config.
