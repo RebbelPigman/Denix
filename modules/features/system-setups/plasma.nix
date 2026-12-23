@@ -92,6 +92,21 @@
 
       dconf.settings."org/gnome/desktop/interface".gtk-theme = "Breeze";
 
+      # Core autologin: Plasma runs this as an xdg autostart unit, which then
+      # waits for the other autostart/service jobs before asking
+      # kscreenlocker (org.freedesktop.ScreenSaver) to lock.
+      xdg.configFile."autostart/denix-lock-after-start.desktop".text = ''
+        [Desktop Entry]
+        Type=Application
+        Name=Lock after session start
+        Exec=${
+          lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.lockAfterStart
+        } ${pkgs.dbus}/bin/dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver.Lock
+        OnlyShowIn=KDE;
+        NoDisplay=true
+        X-KDE-autostart-phase=2
+      '';
+
       # Keep settings.ini / xsettingsd in sync when Plasma leaves theme blank.
       # Do not HM-manage the whole settings.ini — kde-gtk-config rewrites colors.
       home.activation.plasmaGtkThemeName = config.lib.dag.entryAfter [ "writeBoundary" ] ''
@@ -365,7 +380,8 @@
           kwinrc.ElectricBorders.Top = "KRunner";
           kwinrc.Xwayland.Scale = 1;
           kwinrc."org.kde.kdecoration2".theme = "Breeze";
-          kscreenlockerrc.Daemon.LockGrace = 300;
+          # No grace: any lock (idle, Meta+Alt+L, login) needs the password at once.
+          kscreenlockerrc.Daemon.LockGrace = 0;
           kscreenlockerrc.Greeter.WallpaperPlugin = "org.kde.slideshow";
           kscreenlockerrc."Greeter/Wallpaper/org.kde.slideshow/General" = {
             Color = "30,30,46";

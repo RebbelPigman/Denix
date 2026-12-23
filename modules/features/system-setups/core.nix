@@ -67,6 +67,16 @@
             ''}";
           };
         };
+        # ly logs the user straight into the host's default session through the
+        # ly-autologin PAM service. Each desktop then locks itself once its
+        # login-time services are up (packages.lockAfterStart below).
+        services.displayManager.autoLogin = {
+          enable = lib.mkDefault true;
+          user = lib.mkDefault config.denix.user;
+        };
+        # Weaker than mkDefault: plasma6 / niri set their own default session.
+        # Sway-only hosts (Acetus) would otherwise have no autologin session.
+        services.displayManager.defaultSession = lib.mkOverride 1001 "sway";
         services.gnome.gnome-keyring.enable = true;
         services.xserver.enable = false;
 
@@ -141,6 +151,60 @@
           "L+ %h/.face.icon - - - - ${self.lib.theme.assets.face}"
           "L+ %h/.wallpaper - - - - ${self.lib.theme.assets.wallpaper}"
         ];
+      };
+    };
+
+  # Session-start lock for the core autologin. Sway, niri and plasma call it
+  # with their own locker: lock-after-start [-p PROC] LOCK_CMD...
+  # Acts only on an ly-autologin session (a typed ly login is not locked twice).
+  # Waits for PROC (if given), then for the user manager's start jobs
+  # (services + xdg autostart units) to drain, then retries LOCK_CMD until it
+  # succeeds. Locks anyway after the 90 s drain timeout.
+  perSystem =
+    { pkgs, ... }:
+    {
+      packages.lockAfterStart = pkgs.writeShellApplication {
+        name = "lock-after-start";
+        runtimeInputs = with pkgs; [
+          systemd
+          procps
+          coreutils
+        ];
+        text = ''
+          proc=""
+          if [ "''${1:-}" = "-p" ]; then
+            proc="$2"
+            shift 2
+          fi
+          sid="''${XDG_SESSION_ID:-$(loginctl show-user "$(id -un)" -p Display --value 2>/dev/null || true)}"
+          [ -n "$sid" ] || exit 0
+          [ "$(loginctl show-session "$sid" -p Service --value 2>/dev/null || true)" = "ly-autologin" ] || exit 0
+
+          deadline=$((SECONDS + 90))
+          if [ -n "$proc" ]; then
+            until pgrep -u "$(id -u)" -x "$proc" >/dev/null || [ "$SECONDS" -ge "$deadline" ]; do
+              sleep 0.5
+            done
+          fi
+          idle=0
+          while [ "$idle" -lt 3 ] && [ "$SECONDS" -lt "$deadline" ]; do
+            if [ -z "$(systemctl --user list-jobs --no-legend 2>/dev/null || true)" ]; then
+              idle=$((idle + 1))
+            else
+              idle=0
+            fi
+            sleep 1
+          done
+
+          for _ in $(seq 1 30); do
+            if "$@"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "lock-after-start: lock command never succeeded: $*" >&2
+          exit 1
+        '';
       };
     };
 }

@@ -15,6 +15,13 @@
     { pkgs, lib, ... }:
     let
       c = self.lib.theme.colors;
+      noctalia = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myNoctalia;
+      # Core autologin: lock through Noctalia once it runs and user units are up.
+      lockAtStart = pkgs.writeShellScript "niri-lock-at-start" ''
+        exec ${
+          lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.lockAfterStart
+        } -p noctalia ${noctalia} msg session lock
+      '';
     in
     {
       packages.myNiri = inputs.wrapper-modules.wrappers.niri.wrap {
@@ -43,6 +50,7 @@
           spawn-at-startup = [
             (lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myNoctalia)
             "dropbox"
+            "${lockAtStart}"
           ];
           xwayland-satellite.path = lib.getExe pkgs.xwayland-satellite;
 

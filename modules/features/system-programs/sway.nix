@@ -198,6 +198,7 @@
       swaymsg = "${pkgs.sway}/bin/swaymsg";
       inhibit = "${pkgs.systemd}/bin/systemd-inhibit";
       sleepBin = "${pkgs.coreutils}/bin/sleep";
+      lockAfterStart = lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.lockAfterStart;
       sessionApps = pkgs.writeShellScript "sway-session-apps" ''
         export PATH="/etc/profiles/per-user/$USER/bin:$HOME/.nix-profile/bin:$PATH"
         if command -v dropbox >/dev/null 2>&1; then
@@ -364,6 +365,9 @@
         exec ${inhibit} --what=handle-lid-switch --who=sway --why=lid --mode=block ${sleepBin} infinity
         exec ${sessionApps}
         exec ${mako} --config ${makoConfig}
+        # Core autologin: lock once the session apps and user units are up.
+        # swaylock from PATH is core's themed hiPrio wrap. No grace period.
+        exec ${lockAfterStart} swaylock -f
       '';
     in
     {
