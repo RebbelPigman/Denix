@@ -1,7 +1,7 @@
 { ... }:
 {
   # llama.cpp local LLM runner, CUDA build for the Unison GTX 1650 (Turing, sm_75, 4 GB),
-  # plus the qwen3.5 / qwen4 chat launchers. Home Manager module, imported by
+  # plus the local chat launchers. Home Manager module, imported by
   # homeModules.agentgarden (Unison). Do not import it separately.
   #
   # Pinned to an upstream release tag, not nixpkgs 1.1.0 (build 12774). 1.1.0 has the
@@ -21,11 +21,17 @@
   # Models live on the NVMe root, never ~/Dropbox: ~/Models/llama/.
   # CUDA does not need nvidia-offload; that wrapper is only for PRIME rendering.
   #
-  # Launchers: `qwen3.5 [girl] [llama-cli args]`, `qwen4 [girl] [llama-cli args]`.
+  # Launchers: `qwen3.5`, `qwen4`, `qwen3.5-4b`, `gemma4-e4b`, `qwen3.5-35b`,
+  # each `<name> [girl] [llama-cli args]`.
   # girl = any ~/Dropbox/AgentGarden/<Dept>/<Girl>/PERSONA.md (case-insensitive),
   # loaded with -sysf; none = plain chat. Fish completes Garden names.
   # Settings tested on the GTX 1650 (one model on the GPU at a time):
   # qwen3.5 64k f16 KV ~2.6 GB VRAM; qwen4 32k q8_0 KV ~3.67 GB of 3.73.
+  # qwen3.5-4b (Qwen3.5-4B Uncensored Aggressive) 16k q8_0 KV ~38 t/s, ~3.5 GB free;
+  # gemma4-e4b (Gemma-4-E4B Heretic) 8k f16 KV ~33 t/s, its PLE table stays on CPU.
+  # qwen3.5-35b (Qwen3.5-35B-A3B Uncensored Aggressive IQ4_XS) --n-cpu-moe 40, 8k q8_0 KV,
+  # ~23.5 t/s warm; cold start pages 18.6 GB in from NVMe (~5.9 t/s). No n-gram table,
+  # so no -ot per_layer_token_embd.
   flake.homeModules.llamaCpp =
     {
       pkgs,
@@ -82,6 +88,12 @@
       chats = {
         "qwen3.5" = "-m ${modelDir}/Qwen3.5-2B/Qwen3.5-2B-Q4_K_M.gguf -ngl 99 -c 65536";
         qwen4 = "-m ${modelDir}/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -ngl 99 --n-cpu-moe 40 -ot per_layer_token_embd=CPU -c 32768 -ctk q8_0 -ctv q8_0";
+        "qwen3.5-4b" =
+          "-m ${modelDir}/Qwen3.5-4B-Uncensored-Aggressive/Qwen3.5-4B-Uncensored-Aggressive-Q4_K_M.gguf -ngl 99 -c 16384 -ctk q8_0 -ctv q8_0";
+        "gemma4-e4b" =
+          "-m ${modelDir}/Gemma-4-E4B-Heretic/gemma-4-E4B-it-ultra-uncensored-heretic-Q4_K_M.gguf -ngl 99 -c 8192";
+        "qwen3.5-35b" =
+          "-m ${modelDir}/Qwen3.5-35B-A3B-Uncensored-Aggressive/IQ4_XS.gguf -ngl 99 --n-cpu-moe 40 -c 8192 -ctk q8_0 -ctv q8_0";
       };
     in
     {
