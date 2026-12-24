@@ -23,8 +23,9 @@
   #
   # Launchers: `qwen3.5`, `qwen4`, `qwen3.5-4b`, `gemma4-e4b`, `qwen3.5-35b`,
   # each `<name> [girl] [llama-cli args]`.
-  # girl = any ~/Dropbox/AgentGarden/<Dept>/<Girl>/PERSONA.md (case-insensitive),
-  # loaded with -sysf; none = plain chat. Fish completes Garden names.
+  # girl = any ~/Dropbox/AgentGarden/QAC/PersonaVault/<girl>.md (case-insensitive;
+  # README, _TEMPLATE, index skipped), loaded with -sysf; none = plain chat.
+  # Fish completes vault basenames (also skips EXAMPLE-mira-bell).
   # Settings tested on the GTX 1650 (one model on the GPU at a time):
   # qwen3.5 64k f16 KV ~2.6 GB VRAM; qwen4 32k q8_0 KV ~3.67 GB of 3.73.
   # qwen3.5-4b (Qwen3.5-4B Uncensored Aggressive) 16k q8_0 KV ~38 t/s, ~3.5 GB free;
@@ -58,6 +59,7 @@
         ];
       });
       gardenDir = "${config.home.homeDirectory}/Dropbox/AgentGarden";
+      personaVault = "${gardenDir}/QAC/PersonaVault";
       modelDir = "${config.home.homeDirectory}/Models/llama";
       mkLocalChat =
         name: modelArgs:
@@ -69,15 +71,18 @@
             persona=()
             if [ $# -gt 0 ] && [ "''${1#-}" = "$1" ]; then
               want=''${1,,}
-              for f in ${lib.escapeShellArg gardenDir}/*/*/PERSONA.md; do
-                girl=$(basename "$(dirname "$f")")
-                if [ "''${girl,,}" = "$want" ]; then
+              for f in ${lib.escapeShellArg personaVault}/*.md; do
+                girl=$(basename "$f" .md)
+                case "$girl" in
+                  README | _TEMPLATE | index) continue ;;
+                esac
+                if [ "$girl" = "$want" ]; then
                   persona=(-sysf "$f")
                   break
                 fi
               done
               if [ ''${#persona[@]} -eq 0 ]; then
-                echo "${name}: no Garden member '$1' with a PERSONA.md" >&2
+                echo "${name}: no Garden persona '$1' in PersonaVault" >&2
                 exit 1
               fi
               shift
@@ -102,7 +107,7 @@
         name: _:
         lib.nameValuePair "fish/completions/${name}.fish" {
           text = ''
-            complete -c ${name} -f -n __fish_is_first_arg -a "(path basename (path dirname ${gardenDir}/*/*/PERSONA.md))" -d "Garden persona"
+            complete -c ${name} -f -n __fish_is_first_arg -a "(path basename -E ${personaVault}/*.md | string match -v -r '^(README|_TEMPLATE|index|EXAMPLE-mira-bell)\$')" -d "Garden persona"
           '';
         }
       ) chats;
