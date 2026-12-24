@@ -41,7 +41,7 @@
       };
 
       systemd.user.services.garden-service-watch = {
-        Unit.Description = "Outside-Hermes health check for Dropbox, Grok Bot and Hermes";
+        Unit.Description = "Outside-Hermes health check for Dropbox and Hermes";
         Service = {
           Type = "oneshot";
           ExecStart = "${home}/Dropbox/AgentGarden/Scripts/check-and-restart-services.sh";
