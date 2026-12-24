@@ -14,6 +14,7 @@
         self.nixosModules.lanSsh
         self.nixosModules.gdrive
         self.nixosModules.lanShare
+        self.nixosModules.raplReadable
       ];
 
       networking.hostName = "Unison";
