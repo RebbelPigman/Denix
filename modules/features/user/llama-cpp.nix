@@ -21,8 +21,9 @@
   # Models live on the NVMe root, never ~/Dropbox: ~/Models/llama/.
   # CUDA does not need nvidia-offload; that wrapper is only for PRIME rendering.
   #
-  # Launchers: `qwen3.5`, `qwen4`, `qwen3.5-4b`, `gemma4-e4b`, `qwen3.5-35b`,
+  # Launchers: `qwen-2b`, `qwen-new`, `qwen-4b`, `qwen-unc`, `gemma4-e4b`,
   # each `<name> [girl] [llama-cli args]`.
+  # Old names `qwen3.5`, `qwen4`, `qwen3.5-4b`, `qwen3.5-35b` remain as temporary bridges.
   # girl = any ~/Dropbox/AgentGarden/QAC/PersonaVault/<girl>.md (case-insensitive;
   # README, _TEMPLATE, index skipped), loaded with -sysf; none = plain chat.
   # Fish completes vault basenames (also skips EXAMPLE-mira-bell).
@@ -91,12 +92,20 @@
           '';
         };
       chats = {
+        "qwen-2b" = "-m ${modelDir}/Qwen3.5-2B/Qwen3.5-2B-Q4_K_M.gguf -ngl 99 -c 65536";
+        "qwen-new" =
+          "-m ${modelDir}/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -ngl 99 --n-cpu-moe 40 -ot per_layer_token_embd=CPU -c 32768 -ctk q8_0 -ctv q8_0";
+        "qwen-4b" =
+          "-m ${modelDir}/Qwen3.5-4B-Uncensored-Aggressive/Qwen3.5-4B-Uncensored-Aggressive-Q4_K_M.gguf -ngl 99 -c 16384 -ctk q8_0 -ctv q8_0";
+        "qwen-unc" =
+          "-m ${modelDir}/Qwen3.5-35B-A3B-Uncensored-Aggressive/IQ4_XS.gguf -ngl 99 --n-cpu-moe 40 -c 8192 -ctk q8_0 -ctv q8_0";
+        "gemma4-e4b" =
+          "-m ${modelDir}/Gemma-4-E4B-Heretic/gemma-4-E4B-it-ultra-uncensored-heretic-Q4_K_M.gguf -ngl 99 -c 8192";
+        # Temporary bridges for the old names; remove ~2027-01-08.
         "qwen3.5" = "-m ${modelDir}/Qwen3.5-2B/Qwen3.5-2B-Q4_K_M.gguf -ngl 99 -c 65536";
         qwen4 = "-m ${modelDir}/Qwen4-35B-A3B/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf -ngl 99 --n-cpu-moe 40 -ot per_layer_token_embd=CPU -c 32768 -ctk q8_0 -ctv q8_0";
         "qwen3.5-4b" =
           "-m ${modelDir}/Qwen3.5-4B-Uncensored-Aggressive/Qwen3.5-4B-Uncensored-Aggressive-Q4_K_M.gguf -ngl 99 -c 16384 -ctk q8_0 -ctv q8_0";
-        "gemma4-e4b" =
-          "-m ${modelDir}/Gemma-4-E4B-Heretic/gemma-4-E4B-it-ultra-uncensored-heretic-Q4_K_M.gguf -ngl 99 -c 8192";
         "qwen3.5-35b" =
           "-m ${modelDir}/Qwen3.5-35B-A3B-Uncensored-Aggressive/IQ4_XS.gguf -ngl 99 --n-cpu-moe 40 -c 8192 -ctk q8_0 -ctv q8_0";
       };
