@@ -66,6 +66,7 @@ Detailed gotchas referenced from [AGENTS.md](../AGENTS.md). Keep [AGENTS.md](../
 
 - **`lanSsh` vs `lanSshClient`:** `lanSsh` is server-side (`sshd`, Avahi, authorized keys); `lanSshClient` manages `~/.ssh/config` client `Host` blocks. Each host importing `lanSshClient` must keep its own `programs.ssh.settings."github.com"` `IdentityFile` (`~/.ssh/id_ed25519_github` on Unison, `~/.ssh/GH` on Aurelius). Never invent a public key or `github.com` `IdentityFile` for a host whose key does not exist yet.
 - **Keyrings:** Sway/Niri use `gnome-keyring` from `core` (unlocked because `ly` includes `login` PAM). Do not import `plasma` just for KWallet — wallet-only is `kdePackages.kwallet` + `security.pam.services.login.kwallet`, with `gnome-keyring` disabled so both do not claim `org.freedesktop.secrets`.
+- **Keyrings vs autologin:** `core`'s ly autologin types no password, so `pam_kwallet` cannot open `kdewallet` at login and the lock screen does not open it later. Secret Service clients then block on an unlock prompt. `agy` is wrapped in `agents.nix` with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` so it never touches the keyring; do not drop that wrap while autologin is on.
 
 ## VirtualBox / Windows VM, Waydroid, Game, Jupyter, & Grok Bot
 

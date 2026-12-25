@@ -9,6 +9,7 @@
   # as a compressed claude.zst — not an npm/nodejs bundle).
   # The nixpkgs build disables Claude Code's self-updater. It moves with flake.lock.
   # Antigravity CLI is pkgs.antigravity-cli. Main program is agy, not the IDE.
+  # agy is wrapped with AGY_CLI_FORCE_FILE_TOKEN_STORAGE (file token, no keyring).
   # Herdr is pkgs.herdr (terminal agent multiplexer, binary herdr).
   # Cursor is homeModules.cursor, which imports this module (not the reverse).
   #
@@ -100,6 +101,24 @@
           grokBotPkg = inputs.grok-bot.packages.${system}.default;
           garden = "${config.home.homeDirectory}/Dropbox/AgentGarden";
           girls = self.lib.gardenGirls;
+          # agy keeps its OAuth token in the Secret Service keyring (KWallet on
+          # Plasma). Core's ly autologin types no password, so pam_kwallet
+          # cannot open kdewallet at login and the lock screen does not open it
+          # either. agy's keyring load then blocks on the unlock prompt, times
+          # out after 5 s, and print mode never authenticates. Force agy's own
+          # file token storage instead. Wrapped here so bare agy and every
+          # agy-<girl> launcher get it.
+          agy = pkgs.symlinkJoin {
+            name = "antigravity-cli-${pkgs.antigravity-cli.version}";
+            paths = [ pkgs.antigravity-cli ];
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            postBuild = ''
+              rm -f $out/bin/agy
+              makeWrapper ${pkgs.antigravity-cli}/bin/agy $out/bin/agy \
+                --set AGY_CLI_FORCE_FILE_TOKEN_STORAGE true
+            '';
+            meta.mainProgram = "agy";
+          };
           mkLauncher =
             prefix: bin: girl: dept:
             pkgs.writeShellScriptBin "${prefix}-${lib.toLower girl}" ''
@@ -110,7 +129,7 @@
           launchers = lib.concatLists (
             lib.mapAttrsToList (girl: g: [
               (mkLauncher "code" (lib.getExe pkgs.claude-code) girl g.dept)
-              (mkLauncher "agy" "${pkgs.antigravity-cli}/bin/agy" girl g.dept)
+              (mkLauncher "agy" "${agy}/bin/agy" girl g.dept)
             ]) girls
           );
         in
@@ -118,7 +137,7 @@
           home.packages = [
             grokBotPkg
             pkgs.claude-code
-            pkgs.antigravity-cli
+            agy
             pkgs.herdr
           ]
           ++ launchers;
