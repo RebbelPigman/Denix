@@ -1,7 +1,8 @@
 { ... }:
 {
   # Local two-way mirror of Google Drive on the HDD (/mnt/hdd/GDrive) synced
-  # every 5 minutes via `rclone bisync`. Requires an authenticated `gdrive`
+  # via `rclone bisync` every 5 minutes inside the metered 00:00–06:00 window
+  # only (no boot or Persistent catch-up). Requires an authenticated `gdrive`
   # remote in ~/.config/rclone/rclone.conf (`rclone config`); until present,
   # ExecCondition skips the unit cleanly without failing activation.
   flake.nixosModules.gdrive =
@@ -77,12 +78,11 @@
       };
 
       systemd.timers.rclone-gdrive-bisync = {
-        description = "Periodic rclone Google Drive bisync (${localDir})";
+        description = "rclone Google Drive bisync every 5 min, 00:00–06:00 metered window (${localDir})";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnBootSec = "2m";
-          OnUnitInactiveSec = "5m";
-          Persistent = true;
+          OnCalendar = "*-*-* 00..05:00/5:00";
+          Persistent = false;
         };
       };
     };
