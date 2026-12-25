@@ -17,7 +17,14 @@
         self.nixosModules.raplReadable
       ];
 
-      networking.hostName = "Unison";
+      networking = {
+        hostName = "Unison";
+        nameservers = [
+          "1.1.1.1"
+          "8.8.8.8"
+        ];
+        networkmanager.dns = "none";
+      };
       # Metered internet (Rebb, 2026-12-25, until further notice): periodic
       # network jobs run only 00:00–06:00 SAST, with no catch-up outside it.
       systemd.timers.denix-weekly-switch = {
