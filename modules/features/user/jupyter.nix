@@ -107,10 +107,10 @@
         name = "jupyter-lab-desktop";
         runtimeInputs = [ jupyterWrapped ];
         text = ''
-          mkdir -p "$HOME/Dropbox/WIP-Garden/Projects"
-          cd "$HOME/Dropbox/WIP-Garden/Projects"
+          mkdir -p "$HOME/Dropbox/AgentGarden/Projects"
+          cd "$HOME/Dropbox/AgentGarden/Projects"
           exec jupyter-lab \
-            --notebook-dir="$HOME/Dropbox/WIP-Garden/Projects" \
+            --notebook-dir="$HOME/Dropbox/AgentGarden/Projects" \
             --ServerApp.ip=127.0.0.1 \
             --ServerApp.open_browser=True \
             --ServerApp.browser="${quteApp} jupyter %s -s input.mode_override passthrough"

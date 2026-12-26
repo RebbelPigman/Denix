@@ -33,7 +33,7 @@
           nixos-test = "/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ${flake}";
           nixos-switch = "/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild switch --flake ${flake}";
           nixos = "cd ${flake} && hermes chat --toolsets terminal,file";
-          program = "cd ~/Dropbox/WIP-Garden/Projects && hermes -p programmer chat --toolsets terminal,file";
+          program = "cd ~/Dropbox/AgentGarden/Projects && hermes -p programmer chat --toolsets terminal,file";
           obsidian-hermes = "cd ~/Dropbox/Obsidian && hermes -p obsidian chat --toolsets terminal,file";
           hermes = "hermes chat";
           git-acp = {
