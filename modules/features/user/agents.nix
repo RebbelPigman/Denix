@@ -122,7 +122,7 @@
           mkLauncher =
             prefix: bin: girl: dept:
             pkgs.writeShellScriptBin "${prefix}-${lib.toLower girl}" ''
-              dir=${lib.escapeShellArg "${garden}/${dept}/${girl}"}
+              dir=${lib.escapeShellArg "${garden}/Members/${girl}"}
               cd "$dir" || { echo "${prefix}-${lib.toLower girl}: $dir missing" >&2; exit 1; }
               exec ${bin} "$@"
             '';

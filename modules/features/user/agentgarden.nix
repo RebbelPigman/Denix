@@ -124,7 +124,7 @@
         girl: g:
         let
           bin = "hermes-${lib.toLower girl}";
-          dir = "${gardenDir}/${g.dept}/${girl}";
+          dir = "${gardenDir}/Members/${girl}";
         in
         pkgs.writeShellScriptBin bin ''
           cd ${lib.escapeShellArg dir} || { echo "${bin}: ${dir} missing" >&2; exit 1; }

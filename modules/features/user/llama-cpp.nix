@@ -24,7 +24,7 @@
   # Launchers: `qwen-2b`, `qwen-new`, `qwen-4b`, `qwen-unc`, `gemma4-e4b`,
   # each `<name> [girl] [llama-cli args]`.
   # Old names `qwen3.5`, `qwen4`, `qwen3.5-4b`, `qwen3.5-35b` remain as temporary bridges.
-  # girl = any ~/Dropbox/AgentGarden/QAC/PersonaVault/<girl>.md (case-insensitive;
+  # girl = any ~/Dropbox/AgentGarden/Library/QAC/PersonaVault/<girl>.md (case-insensitive;
   # README, _TEMPLATE, index skipped), loaded with -sysf; none = plain chat.
   # Fish completes vault basenames (also skips EXAMPLE-mira-bell).
   # Settings tested on the GTX 1650 (one model on the GPU at a time):
@@ -60,7 +60,7 @@
         ];
       });
       gardenDir = "${config.home.homeDirectory}/Dropbox/AgentGarden";
-      personaVault = "${gardenDir}/QAC/PersonaVault";
+      personaVault = "${gardenDir}/Library/QAC/PersonaVault";
       modelDir = "${config.home.homeDirectory}/Models/llama";
       mkLocalChat =
         name: modelArgs:

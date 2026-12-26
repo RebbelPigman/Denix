@@ -29,7 +29,7 @@
         };
         Service = {
           Type = "simple";
-          WorkingDirectory = "${home}/Dropbox/AgentGarden/QAC/Epsilon";
+          WorkingDirectory = "${home}/Dropbox/AgentGarden/Members/Epsilon";
           ExecStart = "${pkgs.claude-code}/bin/claude remote-control --name code-epsilon --permission-mode auto";
           Environment = env;
           Restart = "always";
