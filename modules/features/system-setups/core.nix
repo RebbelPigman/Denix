@@ -34,8 +34,8 @@
         };
         flakePath = lib.mkOption {
           type = lib.types.str;
-          default = "/home/${config.denix.user}/Dropbox/Projects/Denix";
-          defaultText = lib.literalExpression ''"/home/''${config.denix.user}/Dropbox/Projects/Denix"'';
+          default = "/home/${config.denix.user}/Dropbox/WIP-Garden/Projects/Denix";
+          defaultText = lib.literalExpression ''"/home/''${config.denix.user}/Dropbox/WIP-Garden/Projects/Denix"'';
           description = "Absolute path to the local Denix flake checkout.";
         };
       };

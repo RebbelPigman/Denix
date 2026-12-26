@@ -13,6 +13,7 @@ Detailed gotchas referenced from [AGENTS.md](../AGENTS.md). Keep [AGENTS.md](../
 - **Foreign dirty trees outside Denix:** Never `test`/`boot`/`switch` a Dropbox worktree outside Denix with foreign uncommitted edits; clone the pushed commit to `/tmp/denix-boot` on the target host instead.
 - **System profile lock:** Do not run `nix-env --list-generations` on `/nix/var/nix/profiles/system` (root-only lock); read `system` → `system-N-link` symlinks directly. The nixpkgs short rev is the last dotted component of `<hash>-nixos-system-<Host>-<version>.<rev>`.
 - **Weekly timer vs `denix-rebuild`:** `denix-weekly-switch` must keep `GIT_SSH_COMMAND` and `-F /home/rebb/.ssh/config` on local pull, outer SSH, and remote pull, using `/run/wrappers/bin/sudo -n`. Unlike `denix-rebuild`, the weekly timer does not pass `--override-input hermes-agent`.
+- **Moved checkout vs old generations:** `denix.flakePath` is baked into each generation. After the checkout moves, a host still on an older generation has `denix-weekly-switch` log `skip: no Denix checkout` and exit 0, and `denix-rebuild` fail, until one manual `nixos-rebuild --flake <new path>#ATTR` on that host.
 
 ## Host-Specific Rules
 

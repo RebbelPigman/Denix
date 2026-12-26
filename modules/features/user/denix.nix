@@ -12,9 +12,9 @@
           options.denix = {
             flakePath = lib.mkOption {
               type = lib.types.str;
-              default = "${config.home.homeDirectory}/Dropbox/Projects/Denix";
+              default = "${config.home.homeDirectory}/Dropbox/WIP-Garden/Projects/Denix";
               defaultText = lib.literalExpression ''
-                "''${config.home.homeDirectory}/Dropbox/Projects/Denix"
+                "''${config.home.homeDirectory}/Dropbox/WIP-Garden/Projects/Denix"
               '';
               description = "Absolute path to the local Denix flake checkout.";
             };

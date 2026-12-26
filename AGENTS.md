@@ -1,12 +1,12 @@
 # Denix Agent Instructions
 
-Repo: `~/Dropbox/Projects/Denix` (`github.com/RebbelPigman/Denix`). `~/Nixos` is retired — never reference it.
+Repo: `~/Dropbox/WIP-Garden/Projects/Denix` (`github.com/RebbelPigman/Denix`). `~/Nixos` is retired — never reference it.
 Architecture, module map, host imports, and human setup/usage: see `README.md`.
 Deep per-subsystem pitfalls (Sway/Niri wraps, Hermes, VirtualBox, theming, SSH, Acetus/Default): see `docs/pitfalls.md`.
 
 ## Scope & Hard Rules
 
-- Edit files under `~/Dropbox/Projects/Denix` only. Never edit `.git/`, `flake.lock` (unless the user explicitly names it), `result*` symlinks, `/etc`, or `~/Hermes` secrets.
+- Edit files under `~/Dropbox/WIP-Garden/Projects/Denix` only. Never edit `.git/`, `flake.lock` (unless the user explicitly names it), `result*` symlinks, `/etc`, or `~/Hermes` secrets.
 - No secrets, license keys, private keys, or dashboard tokens in files, commits, or output.
 - Verify nixpkgs attribute names with `nix eval` against `.#nixosConfigurations.Unison.pkgs` before writing a package; never invent fetches when an attr is missing (`antigravity-cli` = `agy`, `code-cursor` = `cursor`).
 - Use **2-space indentation** (no tabs), run `nix fmt` after `.nix` edits, and run `nix flake check --no-build` to catch eval issues across all hosts.
@@ -16,7 +16,7 @@ Deep per-subsystem pitfalls (Sway/Niri wraps, Hermes, VirtualBox, theming, SSH, 
 
 - `hostnamectl --static` is the sitting machine, not the target host. Edit or activate a feature only on the host the user named (ask if unnamed).
 - Flake attrs: `Aurelius` → `Aurelius`, `Unison` → `Unison`, `Acetus` → `Acetus`, `default` → `Default` (template only, never rebuild locally).
-- Never run `nixos-rebuild --flake ~/Dropbox/Projects/Denix#ATTR` locally when `hostname != ATTR`.
+- Never run `nixos-rebuild --flake ~/Dropbox/WIP-Garden/Projects/Denix#ATTR` locally when `hostname != ATTR`.
 
 ## Workflow & Phrase Gates
 
@@ -30,7 +30,7 @@ Do not ask permission for workflow steps (sync, `git rebase`, `git reset`, edit,
    - `git add` every new `.nix` file (`import-tree` ignores untracked files; use `git mv` or stage deletions alongside moves so attrs are not defined twice).
    - Never pass `--sudo` to `nixos-rebuild` (it wraps activation as `sudo env` and prompts for a password). Always use outer `/run/wrappers/bin/sudo -n` on `/run/current-system/sw/bin/nixos-rebuild` from `/tmp`.
    - Loop `test` up to **5** attempts until clean, then stop and report the last error. A wrapper `nix build` is not a host `test`.
-   - Remote hosts: run over SSH (`ssh -F $HOME/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes HOST 'cd /tmp && /run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ~/Dropbox/Projects/Denix#ATTR'`). Confirm `test -f` and `git ls-files` remotely first (`scp -F ~/.ssh/config` if Dropbox lagged). If offline, prove with `nix eval` and stop.
+   - Remote hosts: run over SSH (`ssh -F $HOME/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes HOST 'cd /tmp && /run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ~/Dropbox/WIP-Garden/Projects/Denix#ATTR'`). Confirm `test -f` and `git ls-files` remotely first (`scp -F ~/.ssh/config` if Dropbox lagged). If offline, prove with `nix eval` and stop.
 3. **`boot` & commit (automatic after `test` succeeds and goal is achieved):**
    - Run `nixos-rebuild boot` on the target host, then commit only the goal's paths (one commit per change). Do not wait for a "set changes" phrase (none exists; if spoken, report status and wait).
    - **Permanent / lock it in** = commit dirty goal files + `boot` (not `switch`, not `push`).
@@ -54,7 +54,7 @@ Do not ask permission for workflow steps (sync, `git rebase`, `git reset`, edit,
 
 ## Status & Verification
 
-- A status question ("is host current?") is **not** a rebuild or update. Report three facts separately: (1) git (`HEAD...origin/main` + `status`), (2) closure (`nix eval --raw --no-write-lock-file ~/Dropbox/Projects/Denix#nixosConfigurations.ATTR.config.system.build.toplevel.outPath` vs `/run/current-system` vs `/nix/var/nix/profiles/system`), (3) booted (`/run/booted-system`).
+- A status question ("is host current?") is **not** a rebuild or update. Report three facts separately: (1) git (`HEAD...origin/main` + `status`), (2) closure (`nix eval --raw --no-write-lock-file ~/Dropbox/WIP-Garden/Projects/Denix#nixosConfigurations.ATTR.config.system.build.toplevel.outPath` vs `/run/current-system` vs `/nix/var/nix/profiles/system`), (3) booted (`/run/booted-system`).
 - Unit exit 0 alone does not prove an edit landed; verify `readlink -f /run/current-system` matches eval toplevel plus the live artifact (config key, desktop file, or executable path). Do not `boot` on a non-zero exit even if activation landed.
 - Never exec GUI binaries over SSH as a check, and never start `limpmode-on`/`limpmode-off` to verify timers (they restart Hermes).
 - Answer yes/no and membership/theme/bind questions from `modules/` directly (not README bullets) with Yes/No first.
