@@ -122,11 +122,47 @@
               gateway.enable = lib.mkDefault true;
               backend.mode = lib.mkDefault "none";
               # Unit PATH is hermes + bash + coreutils + git + extraPackages.
-              # Login PATH is not inherited. Cron scope isolation does
+              # Login PATH is not inherited, so agent CLI tools are listed here.
+              # systemd is required: cron scope isolation does
               # shutil.which("systemd-run"). Missing bin fails the probe and the
               # warning text blames the user bus. Dispatch stays degraded, so
               # KillMode=control-group kills the job when the gateway restarts.
-              extraPackages = [ pkgs.systemd ];
+              extraPackages = [
+                pkgs.systemd
+                pkgs.gnugrep
+                pkgs.findutils
+                pkgs.gnused
+                pkgs.gawk
+                pkgs.gnutar
+                pkgs.gzip
+                pkgs.unzip
+                pkgs.zip
+                pkgs.curl
+                pkgs.wget
+                pkgs.jq
+                pkgs.fzf
+                pkgs.less
+                pkgs.diffutils
+                pkgs.file
+                pkgs.procps
+                pkgs.tree
+                pkgs.which
+                pkgs.man-db
+                pkgs.rsync
+                pkgs.sqlite
+                pkgs.fd
+                pkgs.bat
+                pkgs.tmux
+                pkgs.screen
+                pkgs.bc
+                pkgs.openssl
+                pkgs.gnupg
+                pkgs.bind.dnsutils
+                pkgs.iputils
+                pkgs.iproute2
+                pkgs.lsof
+                pkgs.strace
+              ];
               # Single definition, plain values only. The upstream settings type
               # serializes lib.mkDefault as a literal `_type: override`.
               settings = lib.recursiveUpdate baseSettings cfg.extraSettings;
