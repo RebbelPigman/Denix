@@ -1,7 +1,11 @@
-{ self, inputs, ... }: {
-  # Agent Garden: Hermes Agent + SuperGrok OAuth. Imports homeModules.agents (Grok Bot, Claude Code, Antigravity CLI, Herdr; not Cursor)
-  # homeModules.gardendecider (local decider-routing scorer) and homeModules.llamaCpp
-  # (CUDA llama.cpp + qwen3.5 / qwen4 launchers).
+{ self, ... }: {
+  # Agent Garden: customization layer that turns on homeModules.hermes (generic
+  # Hermes base: package, gateway, provider/model) and adds the Garden-only parts.
+  # Imports homeModules.agents (Hermes base, Grok Bot, Claude Code, Antigravity CLI, Herdr; not Cursor)
+  # and homeModules.gardendecider (local decider-routing scorer). Local models are not
+  # part of this layer: the host imports homeModules.localAi beside it (unisonHome).
+  # Provider and model follow the denix.hermes defaults in hermes.nix. Put root
+  # config.yaml keys in denix.hermes.extraSettings, not services.hermes-agent.settings.
   # Import once from a host home module (unisonHome):
   #   imports = [ self.homeModules.catfish self.homeModules.agentgarden self.homeModules.cursor ];
   # Do not also import agents. This module already pulls it in. Import cursor beside it for the IDE.
@@ -12,7 +16,9 @@
   #   users.users.rebb.linger = true;
   # Home Manager cannot enable linger. Without it these units die at logout.
   #
-  # After the first switch, as rebb:
+  # Secrets in ~/Hermes/secrets.env: the main provider's key, and
+  # OPENROUTER_API_KEY for the fallback providers.
+  # After the first switch, as rebb (hermes-proxy still serves xAI):
   #   hermes auth add xai-oauth
   # Dashboard:  http://127.0.0.1:9119  (hermes dashboard --no-open)
   # Agent API:  http://127.0.0.1:8642/v1  (needs API_SERVER_KEY in ~/Hermes/secrets.env)
@@ -20,11 +26,6 @@
   # denix-rebuild overrides the hermes-agent input to github:NousResearch/hermes-agent
   # so each system rebuild evaluates upstream HEAD. flake.lock is the test/eval pin.
   #
-  # The upstream HM module always writes terminal.cwd = workingDirectory
-  # (default: $HOME). An absolute cwd wins over the directory you launched
-  # `hermes` from. "." is the documented placeholder for "use launch dir"
-  # on the local CLI/TUI. systemd WorkingDirectory stays $HOME so the
-  # gateway unit still has an absolute path.
   # Shared Home Manager helper for Hermes qute-app dashboard launchers
   # (used by both homeModules.agentgarden and homeModules.hermesRemoteWebui).
   flake.lib.mkHermesDashboard =
@@ -91,13 +92,11 @@
       pkgs,
       config,
       lib,
-      inputs,
       ...
     }:
     let
-      system = pkgs.stdenv.hostPlatform.system;
-      hermesPkg = inputs.hermes-agent.packages.${system}.default;
-      hermesHome = "${config.home.homeDirectory}/Hermes";
+      hermesPkg = config.services.hermes-agent.package;
+      hermesHome = config.denix.hermes.home;
       secretsEnv = "${hermesHome}/secrets.env";
       apiPort = 8642;
       proxyPort = 8645;
@@ -134,11 +133,9 @@
     in
     {
       imports = [
-        inputs.hermes-agent.homeManagerModules.default
         self.homeModules.denix
         self.homeModules.agents
         self.homeModules.gardendecider
-        self.homeModules.llamaCpp
         (self.lib.mkHermesDashboard {
           binName = "hermes-dashboard-desktop";
           appName = "hermes";
@@ -151,59 +148,40 @@
 
       home.packages = hermesLaunchers;
 
-      home.sessionVariables.HERMES_HOME = hermesHome;
+      # HERMES_HOME comes from the upstream module (services.hermes-agent.hermesHome).
       home.sessionVariables.HERMES_MANAGED_DIR = "${managedScope}";
 
-      programs.hermes-agent = {
-        enable = true;
-        package = hermesPkg;
-        desktop.enable = false;
+      # Merged over the base settings in hermes.nix.
+      denix.hermes.extraSettings = {
+        # Catppuccin Mocha for CLI/TUI skin + Web dashboard theme.
+        display.skin = "catppuccin-mocha";
+        dashboard.theme = "catppuccin-mocha";
+        # Banner is noise while denix-rebuild tracks upstream HEAD.
+        updates.check = false;
+        # Root ~/Hermes/config.yaml only. The HM module deep-merges settings
+        # and keeps every other key. Hand-set multiplex dies if this is absent
+        # and an activation rewrites the gateway section.
+        gateway.multiplex_profiles = true;
+        # Local plugin at ~/Hermes/plugins/hermes-session-reset-policy (do not
+        # hermes plugins update — that overwrites the thread-skip patch).
+        plugins.enabled = [ "hermes-session-reset-policy" ];
+        terminal.backend = "local";
+        terminal.timeout = 600;
+        approvals.mode = "smart";
+        approvals.smart_policy = ''
+          Allow /run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ${config.denix.flakePath}#* so the agent can loop a failing eval. Never pass --sudo.
+          Allow nixos-rebuild boot after a successful test when the Denix module goal is achieved. There is no set-changes phrase.
+          Allow nixos-rebuild switch only on the Sunday timer, or when the user said update this turn. Not nix flake update.
+          Allow git push when the user said push this turn, or local time is 19:00-07:00 SAST and the push is work finished this session. Never --force.
+          Deny git push --force, git reset --hard, and any write outside ${config.denix.flakePath}.
+        '';
       };
 
       services.hermes-agent = {
         enable = true;
-        package = hermesPkg;
-        hermesHome = hermesHome;
-        gateway.enable = true;
-        backend.mode = "none";
-        # Unit PATH is hermes + bash + coreutils + git + extraPackages.
-        # Login PATH is not inherited. Cron scope isolation does
-        # shutil.which("systemd-run"). Missing bin fails the probe and the
-        # warning text blames the user bus. Dispatch stays degraded, so
-        # KillMode=control-group kills the job when the gateway restarts.
-        extraPackages = [ pkgs.systemd ];
         hermesHomeFiles = {
           "skins/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.skin.yaml;
           "dashboard-themes/catppuccin-mocha.yaml" = ./hermes-catppuccin/catppuccin-mocha.dashboard.yaml;
-        };
-        settings = {
-          model.provider = "xai-oauth";
-          # Root ~/Hermes/config.yaml only. Profile files pin their own model.
-          # Was grok-4.6, and activation kept writing that over the root file.
-          model.default = "grok-4.7";
-          # Catppuccin Mocha for CLI/TUI skin + Web dashboard theme.
-          display.skin = "catppuccin-mocha";
-          dashboard.theme = "catppuccin-mocha";
-          # Banner is noise while denix-rebuild tracks upstream HEAD.
-          updates.check = false;
-          # Root ~/Hermes/config.yaml only. The HM module deep-merges settings
-          # and keeps every other key. Hand-set multiplex dies if this is absent
-          # and an activation rewrites the gateway section.
-          gateway.multiplex_profiles = true;
-          # Local plugin at ~/Hermes/plugins/hermes-session-reset-policy (do not
-          # hermes plugins update — that overwrites the thread-skip patch).
-          plugins.enabled = [ "hermes-session-reset-policy" ];
-          terminal.backend = "local";
-          terminal.cwd = ".";
-          terminal.timeout = 600;
-          approvals.mode = "smart";
-          approvals.smart_policy = ''
-            Allow /run/wrappers/bin/sudo -n /run/current-system/sw/bin/nixos-rebuild test --flake ${config.denix.flakePath}#* so the agent can loop a failing eval. Never pass --sudo.
-            Allow nixos-rebuild boot after a successful test when the Denix module goal is achieved. There is no set-changes phrase.
-            Allow nixos-rebuild switch only on the Sunday timer, or when the user said update this turn. Not nix flake update.
-            Allow git push when the user said push this turn, or local time is 19:00-07:00 SAST and the push is work finished this session. Never --force.
-            Deny git push --force, git reset --hard, and any write outside ${config.denix.flakePath}.
-          '';
         };
         environment = {
           API_SERVER_ENABLED = "true";
@@ -253,20 +231,22 @@
           umask 077
           printf '%s\n' '# API_SERVER_KEY=replace-me' > ${lib.escapeShellArg secretsEnv}
         fi
-        # Seed Catppuccin into every profile home. CLI skins and dashboard themes
-        # resolve from the active profile's HERMES_HOME, not only the root tree.
-        skinSrc=${lib.escapeShellArg hermesHome}/skins/catppuccin-mocha.yaml
-        dashSrc=${lib.escapeShellArg hermesHome}/dashboard-themes/catppuccin-mocha.yaml
+      '';
+
+      # Seed Catppuccin into every profile home. CLI skins and dashboard themes
+      # resolve from the active profile's HERMES_HOME, not only the root tree.
+      # Copied from the Nix sources, not from the root tree, so the first run
+      # already gets the current files.
+      home.activation.hermesProfileThemes = lib.hm.dag.entryAfter [ "hermesAgentSetup" ] ''
         if [ -d ${lib.escapeShellArg hermesHome}/profiles ]; then
           for profile in ${lib.escapeShellArg hermesHome}/profiles/*; do
             [ -d "$profile" ] || continue
             mkdir -p "$profile/skins" "$profile/dashboard-themes"
-            if [ -f "$skinSrc" ]; then
-              cp -f "$skinSrc" "$profile/skins/catppuccin-mocha.yaml"
-            fi
-            if [ -f "$dashSrc" ]; then
-              cp -f "$dashSrc" "$profile/dashboard-themes/catppuccin-mocha.yaml"
-            fi
+            # install, not cp: store files are 0444 and the copy should stay writable.
+            install -m 0644 ${./hermes-catppuccin/catppuccin-mocha.skin.yaml} \
+              "$profile/skins/catppuccin-mocha.yaml"
+            install -m 0644 ${./hermes-catppuccin/catppuccin-mocha.dashboard.yaml} \
+              "$profile/dashboard-themes/catppuccin-mocha.yaml"
           done
         fi
       '';

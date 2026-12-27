@@ -1,0 +1,17 @@
+# LLM LoRA / QLoRA venv, installed by `localai-train-setup llm`.
+# Baked into the store by training.nix: rebuild after editing, then rerun the setup.
+# Unpinned on purpose. Pin with == once a combination works on the GTX 1650.
+
+# Wheels must include sm_75. Check after install:
+#   localai-train llm python -c 'import torch; print(torch.cuda.get_arch_list())'
+torch
+
+# Trainer stack
+unsloth
+peft
+trl
+accelerate
+datasets
+
+# 4-bit / 8-bit quantization for QLoRA
+bitsandbytes

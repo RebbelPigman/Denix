@@ -12,6 +12,8 @@
   # agy is wrapped with AGY_CLI_FORCE_FILE_TOKEN_STORAGE (file token, no keyring).
   # Herdr is pkgs.herdr (terminal agent multiplexer, binary herdr).
   # Cursor is homeModules.cursor, which imports this module (not the reverse).
+  # Hermes comes from homeModules.hermes, imported here but inert: nothing is
+  # installed until the host sets services.hermes-agent.enable = true.
   #
   # Per-girl launchers: code-<girl> runs claude, agy-<girl> runs agy, both from
   # ~/Dropbox/AgentGarden/<Dept>/<Girl>, so each tool picks up that girl's
@@ -88,6 +90,7 @@
   flake.homeModules.agents = {
     key = "denix-agents";
     imports = [
+      self.homeModules.hermes
       (
         {
           pkgs,

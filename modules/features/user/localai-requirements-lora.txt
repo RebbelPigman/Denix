@@ -1,0 +1,8 @@
+# Stable Diffusion LoRA venv, installed by `localai-train-setup lora` together with
+# sd-scripts' own requirements.txt, which leaves torch to the user.
+# Baked into the store by training.nix: rebuild after editing, then rerun the setup.
+
+# Wheels must include sm_75. Check after install:
+#   localai-train lora python -c 'import torch; print(torch.cuda.get_arch_list())'
+torch
+torchvision

@@ -2,7 +2,7 @@
 
 Repo: `~/Dropbox/AgentGarden/Projects/Denix` (`github.com/RebbelPigman/Denix`). `~/Nixos` is retired — never reference it.
 Architecture, module map, host imports, and human setup/usage: see `README.md`.
-Deep per-subsystem pitfalls (Sway/Niri wraps, Hermes, VirtualBox, theming, SSH, Acetus/Default): see `docs/pitfalls.md`.
+Deep per-subsystem pitfalls (Sway/Niri wraps, Hermes, local AI, VirtualBox, theming, SSH, Acetus/Default): see `docs/pitfalls.md`.
 
 ## Scope & Hard Rules
 
@@ -46,8 +46,15 @@ Do not ask permission for workflow steps (sync, `git rebase`, `git reset`, edit,
 
 - Keep a program and all its config (package, theme, MIME, binds, wrapper, helper openers) in one file. Create a dedicated `.nix` only when the config would bloat the parent; keep few-line theme pins and bare packages in the parent. No `mkEnableOption`, no theme-only siblings, no `catppuccin/nix`.
 - Prefer `flake.nixosModules.*`; use `flake.homeModules.*` only when NixOS cannot configure it or the user asks for HM.
-- Respect transitive import chains (see `README.md § Module dependency chains`): never double-import (`office → plasma → desk → core → sway`; `agentgarden → agents`; `cursor → agents`; `agentgarden → gardendecider`; `agentgarden → llamaCpp`; `agents` is keyed so `cursor` + `agentgarden` may share it) and never subdivide a stack into optional siblings.
-- Keep Plasma and Niri user themes separate (`office`/`plasma`/`karousel` off niri hosts; `tela` off Plasma hosts and off `sharedModules`). Never put `tela`, `agentgarden`, `agents`, or `catfish` on `home-manager.sharedModules`.
+- Respect transitive import chains (see `README.md § Module dependency chains`): never double-import (`office → plasma → desk → core → sway`; `agents → hermes`; `cursor → agents`; `agentgarden → agents + gardendecider`; `localAi → llamaCpp + comfyui + training → localAiOptions`; `hermes` and `agents` are keyed so `cursor` + `agentgarden` may share them) and never subdivide a stack into optional siblings.
+- Local AI: import `localAi` only from a host `home.nix`, never from `agents`, `agentgarden`, or `sharedModules`. Its parts are keyed and enabled by import (no enable flags). Keep hardware and Garden values (`cudaArch`, `usePrimeOffload`, `cudaSupport`, `personaDir`, ComfyUI `extraArgs`, `/mnt/hdd` paths) in the host's `denix.localai` block. Module defaults stay neutral: no CUDA arch, no PRIME offload, no extra args, everything under `~/AI`.
+- Local AI installs: put `--only-binary torch --only-binary torchvision` on every `uv pip install`/`sync` in `training.nix`. Run `selectTool` before `meteredWindow`, so the tool name stays `$1` and `--anytime` works anywhere after it.
+- Every wrapper that uses the GPU takes `localAiShell.gpuLock`; every wrapper that downloads takes `localAiShell.meteredWindow`. Never autostart ComfyUI or training, and never download from activation.
+- Do not change the llama.cpp derivation unless asked (override args, `cmakeFlags` order, pin): any drift costs a ~2 h CUDA build. Compare its `drvPath` before and after editing `llama-cpp.nix`.
+- Hermes: only `hermes.nix` may import `inputs.hermes-agent.homeManagerModules.default`. Generic Hermes config goes in `hermes.nix`, Garden-only config in `agentgarden.nix`. The on/off switch is upstream `services.hermes-agent.enable` (default false; `agents`/`cursor` hosts must stay free of Hermes packages and units without it).
+- Set Hermes through `denix.hermes.*` (`home`, `provider`, `model`, `baseUrl`, `fallbackProviders`, `extraSettings`). Override the package only through `services.hermes-agent.package` (the module sets it with `mkDefault`); leave `programs.hermes-agent.package` unset so the CLI follows it. Never define `services.hermes-agent.settings` outside `hermes.nix`, and never use `lib.mkDefault`/`mkForce` inside it (upstream writes `_type: override` into `config.yaml`). Always emit `model.base_url`, even as null.
+- Non-Garden Hermes host: import `hermes` or `agents` (not `agentgarden`), set `services.hermes-agent.enable = true` plus `denix.hermes.provider`/`model`, set `users.users.<name>.linger = true`, and keep the Hermes cachix from `core` (first rebuild passes it on the CLI).
+- Keep Plasma and Niri user themes separate (`office`/`plasma`/`karousel` off niri hosts; `tela` off Plasma hosts and off `sharedModules`). Never put `tela`, `agentgarden`, `agents`, `hermes`, or `catfish` on `home-manager.sharedModules`.
 - `core` defaults meant to be overridden use `lib.mkDefault` (not `mkForce`). `home-manager.useGlobalPkgs = true` and `core` sets `allowUnfree`: never re-import `nixpkgs` or set `nixpkgs.config` in HM modules; use `pkgs.stdenv.hostPlatform.system` (not `pkgs.system`).
 - `core` turns on ly autologin. Every desktop session must lock itself at start through `packages.lockAfterStart` (sway `exec`, niri `spawn-at-startup`, Plasma autostart entry); a new desktop without it boots unlocked. Keep lock grace at 0 (`kscreenlockerrc.Daemon.LockGrace`); never add `--grace`-style delays.
 - Keep `features/` split as `system-programs/`, `system-setups/`, and `user/` — never split into wrapped/unwrapped directories. Move `./` siblings alongside their `.nix` file.
