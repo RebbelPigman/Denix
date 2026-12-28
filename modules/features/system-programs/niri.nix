@@ -207,7 +207,7 @@
             "Mod+F7".spawn = "google-chrome";
             "Mod+F9".spawn = "obsidian";
             "Mod+F10".spawn = "cursor";
-            "Mod+F11".spawn-sh = "kitty --hold quarto";
+            "Mod+F11".spawn-sh = ''kitty --hold quarto preview "$HOME/Quarto"'';
             "Mod+F12".spawn-sh = "kitty btop";
             "Mod+E".spawn = "nautilus";
             "Mod+Q".close-window = { };
