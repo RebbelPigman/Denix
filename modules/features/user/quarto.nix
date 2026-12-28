@@ -6,7 +6,7 @@ in
   # Quarto publishing CLI (pkgs.quarto) plus a starter project in ~/Quarto,
   # themed Catppuccin Mocha from flake.lib.theme (same palette as kitty).
   # Quarto has no global theme config, so the theme lives in the project.
-  # niri Mod+F11 runs quarto-preview on the starter. aureliusHome imports this.
+  # niri Mod+F11 runs quarto-open on the starter. aureliusHome imports this.
   flake.homeModules.quarto =
     { pkgs, lib, ... }:
     let
@@ -28,6 +28,77 @@ in
         text = ''
           export PATH="${quietXdgOpen}/bin:$PATH"
           exec quarto preview "$@"
+        '';
+      };
+
+      # No terminal: the preview runs as the transient user unit
+      # quarto-preview.service, then the browser opens and takes focus.
+      # quarto-preview stays the foreground version for a terminal.
+      quartoOpen = pkgs.writeShellApplication {
+        name = "quarto-open";
+        runtimeInputs = [
+          pkgs.quarto
+          pkgs.systemd
+          pkgs.coreutils
+          pkgs.xdg-utils
+          pkgs.util-linux
+          pkgs.gawk
+          pkgs.niri
+        ];
+        text = ''
+          port=4179
+          unit=quarto-preview.service
+          dir="$(realpath -e -- "''${1:-$HOME/Quarto}")"
+
+          systemctl --user stop "$unit" 2>/dev/null || true
+          systemctl --user reset-failed "$unit" 2>/dev/null || true
+
+          # The user manager has its own PATH; pass ours so code cells find the
+          # same python and tools as they do from a terminal.
+          systemd-run --user --unit="$unit" --collect --quiet \
+            --description="Quarto preview of $dir" \
+            --property=WorkingDirectory="$dir" \
+            --setenv=PATH="$PATH" \
+            ${pkgs.quarto}/bin/quarto preview "$dir" --no-browser --port "$port"
+
+          # Up to 20 s. Stop early if Quarto exits (e.g. no _quarto.yml).
+          ready=
+          for ((i = 0; i < 100; i++)); do
+            systemctl --user is-active --quiet "$unit" || exit 1
+            if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 0.2
+          done
+          [ -n "$ready" ] || exit 1
+
+          # Detached: with no browser running, xdg-open blocks until it closes.
+          setsid -f xdg-open "http://127.0.0.1:$port/" >/dev/null 2>&1 || true
+
+          if [ -z "''${NIRI_SOCKET:-}" ]; then
+            for sock in "''${XDG_RUNTIME_DIR:-/run/user/$UID}"/niri.*.sock; do
+              if [ -S "$sock" ]; then
+                export NIRI_SOCKET="$sock"
+                break
+              fi
+            done
+          fi
+
+          # Up to 3 s for a browser window; the last one listed wins.
+          for ((i = 0; i < 15; i++)); do
+            id="$(niri msg windows 2>/dev/null | awk '
+              /^Window ID [0-9]+:/ { id = $3; sub(/:.*/, "", id) }
+              /^ *App ID: "(brave-browser|google-chrome|org\.qutebrowser\.qutebrowser)"/ { found = id }
+              END { print found }
+            ')" || id=
+            if [ -n "$id" ]; then
+              niri msg action focus-window --id "$id" >/dev/null 2>&1 || true
+              exit 0
+            fi
+            sleep 0.2
+          done
+          niri msg action focus-workspace "Browser" >/dev/null 2>&1 || true
         '';
       };
 
@@ -277,6 +348,7 @@ in
       home.packages = [
         pkgs.quarto
         quartoPreview
+        quartoOpen
       ];
 
       # Copies, not store symlinks: Quarto writes beside the project files and
