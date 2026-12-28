@@ -6,10 +6,31 @@ in
   # Quarto publishing CLI (pkgs.quarto) plus a starter project in ~/Quarto,
   # themed Catppuccin Mocha from flake.lib.theme (same palette as kitty).
   # Quarto has no global theme config, so the theme lives in the project.
-  # niri Mod+F11 previews the starter. aureliusHome imports this.
+  # niri Mod+F11 runs quarto-preview on the starter. aureliusHome imports this.
   flake.homeModules.quarto =
     { pkgs, lib, ... }:
     let
+      # A running Brave makes its second invocation print Chromium zygote errors
+      # to the inherited stderr. Only the opener is silenced.
+      quietXdgOpen = pkgs.writeShellScriptBin "xdg-open" ''
+        exec ${pkgs.xdg-utils}/bin/xdg-open "$@" >/dev/null 2>&1
+      '';
+
+      # Quarto finds xdg-open through PATH, so the shim must come first.
+      # Quarto's own logs stay visible.
+      quartoPreview = pkgs.writeShellApplication {
+        name = "quarto-preview";
+        runtimeInputs = [
+          pkgs.quarto
+          pkgs.xdg-utils
+          pkgs.coreutils
+        ];
+        text = ''
+          export PATH="${quietXdgOpen}/bin:$PATH"
+          exec quarto preview "$@"
+        '';
+      };
+
       # $ctp-base, $ctp-text, ... The prefix avoids Bootstrap's $blue, $red etc.
       palette = lib.concatStrings (lib.mapAttrsToList (name: hex: "$ctp-${name}: ${hex};\n") colors);
 
@@ -253,7 +274,10 @@ in
       '';
     in
     {
-      home.packages = [ pkgs.quarto ];
+      home.packages = [
+        pkgs.quarto
+        quartoPreview
+      ];
 
       # Copies, not store symlinks: Quarto writes beside the project files and
       # the user edits them. Only the theme is overwritten.
