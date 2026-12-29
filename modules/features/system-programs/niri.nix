@@ -198,7 +198,7 @@
             "Mod+Alt+L".spawn-sh = "${
               lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.myNoctalia
             } msg session lock";
-            "Mod+F1".spawn-sh = "kitty python";
+            "Mod+F1".spawn-sh = "kitty python -q";
             "Mod+F2".spawn-sh = "kitty yazi";
             "Mod+F3".spawn = lib.getExe pkgs.qalculate-gtk;
             "Mod+F4".spawn = "grok-bot";

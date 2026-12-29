@@ -292,7 +292,7 @@
         bindsym $mod+Shift+Return workspace $wsK; exec $term --class kitty-drawr
         bindsym $mod+d exec $menu
         bindsym $mod+Alt+l exec swaylock
-        bindsym $mod+F1 exec $term python
+        bindsym $mod+F1 exec $term python -q
         bindsym $mod+F2 exec $term yazi
         bindsym $mod+F3 exec qalculate-gtk
         bindsym $mod+F4 exec grok-bot

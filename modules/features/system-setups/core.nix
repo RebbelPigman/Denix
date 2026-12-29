@@ -138,6 +138,15 @@
           atop
           htop
           powertop
+          smartmontools
+          nvme-cli
+          lm_sensors
+          pciutils
+          usbutils
+          mtr
+          duf
+          nix-tree
+          nvd
           brightnessctl
           tela-circle-icon-theme
         ];

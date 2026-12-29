@@ -203,7 +203,7 @@
           kitty-python = {
             name = "Kitty Python";
             key = "Meta+F1";
-            command = "${kitty} python";
+            command = "${kitty} python -q";
             logs.enabled = false;
           };
           kitty-yazi = {

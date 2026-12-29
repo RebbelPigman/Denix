@@ -45,6 +45,8 @@
         };
         interactiveShellInit = ''
           set fish_greeting # Disable greeting
+          zoxide init fish | source
+          direnv hook fish | source
         '';
       };
 
@@ -64,6 +66,16 @@
       home.packages = [
         pkgs.neovim
         pkgs.visidata
+        pkgs.ripgrep
+        pkgs.zoxide
+        pkgs.yq
+        pkgs.glow
+        pkgs.delta
+        pkgs.direnv
+        pkgs.just
+        pkgs.uv
+        pkgs.shellcheck
+        pkgs.shfmt
       ];
 
       # Mocha accents on the terminal background. visidata 3.4 has no hex;
