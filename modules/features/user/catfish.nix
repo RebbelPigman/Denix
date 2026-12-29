@@ -27,6 +27,8 @@
           yz = "yazi";
           vi = "nvim";
           vim = "nvim";
+          python = "python -q";
+          python3 = "python3 -q";
         };
         shellAbbrs = {
           # hostName matches the flake attr on current hosts
@@ -44,6 +46,11 @@
         interactiveShellInit = ''
           set fish_greeting # Disable greeting
         '';
+      };
+
+      programs.bash.shellAliases = {
+        python = "python -q";
+        python3 = "python3 -q";
       };
 
       programs.kitty = {
