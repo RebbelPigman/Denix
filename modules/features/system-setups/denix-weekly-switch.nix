@@ -58,6 +58,8 @@
           set -euo pipefail
           export PATH="/run/wrappers/bin:/run/current-system/sw/bin:$PATH"
           flake=${lib.escapeShellArg flake}
+          statusfile=/var/lib/denix-weekly-switch/status
+          nix=/run/current-system/sw/bin/nix
 
           log() { printf '%s %s\n' "$(date -Iseconds)" "$*"; }
 
@@ -75,31 +77,112 @@
             *) attr=$host ;;
           esac
 
+          pull=skipped
+          pin=skipped
+          switch=skipped
+          gc=skipped
+          result=fail
+
+          mkdir -p /var/lib/denix-weekly-switch
+          chmod 0755 /var/lib/denix-weekly-switch
+          tmp_status=$(mktemp /var/lib/denix-weekly-switch/status.XXXXXX)
+          finish() {
+            {
+              echo "date=$(date -Iseconds)"
+              echo "host=$host"
+              echo "pull=$pull"
+              echo "pin=$pin"
+              echo "switch=$switch"
+              echo "gc=$gc"
+              echo "result=$result"
+            } >"$tmp_status" || true
+            mv -f "$tmp_status" "$statusfile" || true
+            chmod 0644 "$statusfile" || true
+          }
+          trap finish EXIT
+
           if [ ! -d "$flake/.git" ]; then
             log "skip: no Denix checkout at $flake"
+            pull=missing-checkout
+            result=skip
             exit 0
           fi
 
-          # Pull as the checkout owner. System ssh_config Includes a nix-store
-          # file owned by nobody; OpenSSH rejects it. -F skips that include.
+          # Pull and pin as the checkout owner. System ssh_config Includes a
+          # nix-store file owned by nobody; OpenSSH rejects it. -F skips that include.
           owner=$(stat -c %U "$flake")
           owner_home=$(getent passwd "$owner" | cut -d: -f6)
           git_ssh="ssh -F $owner_home/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes"
+          as_owner() {
+            runuser -u "$owner" -- env HOME="$owner_home" GIT_SSH_COMMAND="$git_ssh" "$@"
+          }
+
           log "git pull --ff-only as $owner"
-          if ! runuser -u "$owner" -- env \
-              HOME="$owner_home" \
-              GIT_SSH_COMMAND="$git_ssh" \
-              git -C "$flake" pull --ff-only; then
+          if as_owner git -C "$flake" pull --ff-only; then
+            pull=ok
+          else
+            pull=failed
             log "pull failed; switching the checkout as it is"
           fi
 
+          # Sunday re-pin: newest nixpkgs and inputs before the rebuild.
+          log "nix flake update as $owner"
+          if as_owner "$nix" flake update --flake "$flake"; then
+            as_owner git -C "$flake" add flake.lock
+            if as_owner git -C "$flake" diff --cached --quiet; then
+              pin="unchanged $(as_owner git -C "$flake" rev-parse --short HEAD)"
+            elif as_owner git -C "$flake" commit -q -m "flake.lock: Sunday weekly pin"; then
+              pin="updated $(as_owner git -C "$flake" rev-parse --short HEAD)"
+            else
+              pin=uncommitted
+              log "flake.lock updated but not committed"
+            fi
+          else
+            pin=failed
+            log "flake update failed; switching with the lock as it is"
+          fi
+
           log "switch $attr"
+          out=$(mktemp)
           # Root opening a rebb-owned git checkout as git+file:// fails libgit2
           # "not owned by current user". path: uses the tree and skips that check.
-          /run/current-system/sw/bin/nixos-rebuild switch --flake "path:$flake#$attr"
+          if /run/current-system/sw/bin/nixos-rebuild switch --flake "path:$flake#$attr" >"$out" 2>&1; then
+            tail -n 5 "$out"
+            toplevel=$(grep -E '^/nix/store/' "$out" | tail -n 1 | tr -d '[:space:]' || true)
+            live=$(readlink -f /run/current-system)
+            version=$(cat "$live/nixos-version" 2>/dev/null || true)
+            if [ -n "$toplevel" ] && [ "$toplevel" = "$live" ]; then
+              switch="ok $version $live"
+              log "verified live system $live"
+            else
+              switch="unverified live=$live printed=$toplevel"
+              result=fail
+              log "switch exited 0 but the live system does not match the new toplevel"
+            fi
+          else
+            tail -n 30 "$out"
+            switch=failed
+            rm -f "$out"
+            log "switch failed"
+            exit 1
+          fi
+          rm -f "$out"
+
           log "gc (boot entries + store older than 30d)"
-          ${denixGc}/bin/denix-gc
-          log "done"
+          if ${denixGc}/bin/denix-gc; then
+            gen_count=$(find /nix/var/nix/profiles -maxdepth 1 -name 'system-*-link' | wc -l || true)
+            gc="ok gens=$gen_count"
+          else
+            gc=failed
+            result=fail
+            log "gc failed"
+            exit 1
+          fi
+
+          if [ "$result" != "fail" ]; then
+            result=ok
+          fi
+          log "done result=$result"
         '';
       };
     in
