@@ -166,11 +166,21 @@
             {
               matches = [
                 { app-id = "^kitty-drawr$"; }
-                { app-id = "^vesktop$"; }
-                { app-id = "^grok-bot$"; }
               ];
               open-floating = false;
               default-column-width.proportion = 0.70;
+              open-on-workspace = "Drawr";
+              opacity = 0.90;
+              draw-border-with-background = false;
+            }
+            {
+              matches = [
+                { app-id = "^vesktop$"; }
+                { app-id = "^grok-bot$"; }
+                { app-id = "^proton-mail$"; }
+              ];
+              open-floating = false;
+              default-column-width.proportion = 0.85;
               open-on-workspace = "Drawr";
               opacity = 0.90;
               draw-border-with-background = false;
