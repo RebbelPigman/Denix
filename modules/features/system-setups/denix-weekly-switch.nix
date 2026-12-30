@@ -79,6 +79,7 @@
 
           pull=skipped
           pin=skipped
+          push=skipped
           switch=skipped
           gc=skipped
           result=fail
@@ -92,6 +93,7 @@
               echo "host=$host"
               echo "pull=$pull"
               echo "pin=$pin"
+              echo "push=$push"
               echo "switch=$switch"
               echo "gc=$gc"
               echo "result=$result"
@@ -101,52 +103,74 @@
           }
           trap finish EXIT
 
-          if [ ! -d "$flake/.git" ]; then
-            log "skip: no Denix checkout at $flake"
-            pull=missing-checkout
-            result=skip
-            exit 0
-          fi
+          # Unison owns the checkout: pull, re-pin, commit and push to GitHub.
+          # Every other host builds Sunday's GitHub main (and its lock) itself.
+          if [ "$host" = "Unison" ]; then
+            if [ ! -d "$flake/.git" ]; then
+              log "skip: no Denix checkout at $flake"
+              pull=missing-checkout
+              result=skip
+              exit 0
+            fi
 
-          # Pull and pin as the checkout owner. System ssh_config Includes a
-          # nix-store file owned by nobody; OpenSSH rejects it. -F skips that include.
-          owner=$(stat -c %U "$flake")
-          owner_home=$(getent passwd "$owner" | cut -d: -f6)
-          git_ssh="ssh -F $owner_home/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes"
-          as_owner() {
-            runuser -u "$owner" -- env HOME="$owner_home" GIT_SSH_COMMAND="$git_ssh" "$@"
-          }
+            # Pull and pin as the checkout owner. System ssh_config Includes a
+            # nix-store file owned by nobody; OpenSSH rejects it. -F skips that include.
+            owner=$(stat -c %U "$flake")
+            owner_home=$(getent passwd "$owner" | cut -d: -f6)
+            git_ssh="ssh -F $owner_home/.ssh/config -o BatchMode=yes -o IdentitiesOnly=yes"
+            as_owner() {
+              runuser -u "$owner" -- env HOME="$owner_home" GIT_SSH_COMMAND="$git_ssh" "$@"
+            }
 
-          log "git pull --ff-only as $owner"
-          if as_owner git -C "$flake" pull --ff-only; then
-            pull=ok
-          else
-            pull=failed
-            log "pull failed; switching the checkout as it is"
-          fi
-
-          # Sunday re-pin: newest nixpkgs and inputs before the rebuild.
-          log "nix flake update as $owner"
-          if as_owner "$nix" flake update --flake "$flake"; then
-            as_owner git -C "$flake" add flake.lock
-            if as_owner git -C "$flake" diff --cached --quiet; then
-              pin="unchanged $(as_owner git -C "$flake" rev-parse --short HEAD)"
-            elif as_owner git -C "$flake" commit -q -m "flake.lock: Sunday weekly pin"; then
-              pin="updated $(as_owner git -C "$flake" rev-parse --short HEAD)"
+            log "git pull --ff-only as $owner"
+            if as_owner git -C "$flake" pull --ff-only; then
+              pull=ok
             else
-              pin=uncommitted
-              log "flake.lock updated but not committed"
+              pull=failed
+              log "pull failed; switching the checkout as it is"
+            fi
+
+            log "nix flake update as $owner"
+            if as_owner "$nix" flake update --flake "$flake"; then
+              as_owner git -C "$flake" add flake.lock
+              if as_owner git -C "$flake" diff --cached --quiet; then
+                pin="unchanged $(as_owner git -C "$flake" rev-parse --short HEAD)"
+              elif as_owner git -C "$flake" commit -q -m "flake.lock: Sunday weekly pin"; then
+                pin="updated $(as_owner git -C "$flake" rev-parse --short HEAD)"
+              else
+                pin=uncommitted
+                log "flake.lock updated but not committed"
+              fi
+            else
+              pin=failed
+              log "flake update failed; switching with the lock as it is"
+            fi
+
+            log "git push origin main as $owner"
+            if as_owner git -C "$flake" push origin HEAD:main; then
+              push=ok
+            else
+              push=failed
+              result=fail
+              log "push failed; other hosts build the previous GitHub main"
             fi
           else
-            pin=failed
-            log "flake update failed; switching with the lock as it is"
+            pin=github
           fi
 
-          log "switch $attr"
+          do_switch() {
+            if [ "$host" = "Unison" ]; then
+              # Root opening a rebb-owned git checkout as git+file:// fails
+              # libgit2 "not owned by current user". path: uses the tree.
+              /run/current-system/sw/bin/nixos-rebuild switch --flake "path:$flake#$attr"
+            else
+              /run/current-system/sw/bin/nixos-rebuild switch --refresh --flake "github:RebbelPigman/Denix#$attr"
+            fi
+          }
+
+          log "switch $attr host=$host"
           out=$(mktemp)
-          # Root opening a rebb-owned git checkout as git+file:// fails libgit2
-          # "not owned by current user". path: uses the tree and skips that check.
-          if /run/current-system/sw/bin/nixos-rebuild switch --flake "path:$flake#$attr" >"$out" 2>&1; then
+          if do_switch >"$out" 2>&1; then
             tail -n 5 "$out"
             toplevel=$(grep -E '^/nix/store/' "$out" | tail -n 1 | tr -d '[:space:]' || true)
             live=$(readlink -f /run/current-system)
