@@ -57,6 +57,7 @@ Do not ask permission for workflow steps (sync, `git rebase`, `git reset`, edit,
 - Keep Plasma and Niri user themes separate (`office`/`plasma`/`karousel` off niri hosts; `tela` off Plasma hosts and off `sharedModules`). Never put `tela`, `agentgarden`, `agents`, `hermes`, or `catfish` on `home-manager.sharedModules`.
 - `core` defaults meant to be overridden use `lib.mkDefault` (not `mkForce`). `home-manager.useGlobalPkgs = true` and `core` sets `allowUnfree`: never re-import `nixpkgs` or set `nixpkgs.config` in HM modules; use `pkgs.stdenv.hostPlatform.system` (not `pkgs.system`).
 - `core` turns on ly autologin. Every desktop session must lock itself at start through `packages.lockAfterStart` (sway `exec`, niri `spawn-at-startup`, Plasma autostart entry); a new desktop without it boots unlocked. Keep lock grace at 0 (`kscreenlockerrc.Daemon.LockGrace`); never add `--grace`-style delays.
+- Matrix: never change `server_name` or the PostgreSQL major version in `matrix-synapse.nix` on a live server; every ID holds the name, and a new major cannot open the old cluster. `/mnt/hdd` belongs to the user, so tmpfiles refuses children owned by a service: create them from a root oneshot.
 - Keep `features/` split as `system-programs/`, `system-setups/`, and `user/` — never split into wrapped/unwrapped directories. Move `./` siblings alongside their `.nix` file.
 
 ## Status & Verification

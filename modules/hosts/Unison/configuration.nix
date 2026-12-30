@@ -15,6 +15,7 @@
         self.nixosModules.gdrive
         self.nixosModules.lanShare
         self.nixosModules.raplReadable
+        self.nixosModules.matrixSynapse
       ];
 
       networking = {
