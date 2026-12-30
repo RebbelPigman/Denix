@@ -2,7 +2,14 @@
 {
   # Private Matrix homeserver for the Hermes girls: Synapse + PostgreSQL 17 on
   # loopback only (http://127.0.0.1:8008). No federation, no open registration,
-  # no TLS, no firewall port. Other machines reach it through an SSH tunnel.
+  # no TLS, no firewall port. Other machines reach it through an SSH tunnel, or
+  # over the tailnet once Tailscale is logged in:
+  #   https://<node>.<tailnet>.ts.net -> tailscale serve -> Nginx 127.0.0.1:8010
+  #   -> Synapse 127.0.0.1:8008
+  # The tailnet name is only known at runtime, so matrix-reach-apply.service
+  # writes it to /var/lib/matrix-reach. matrix-reach-login.timer asks for the
+  # login on Discord at 04:00 and 05:30 (metered window) until it is done, then
+  # re-applies the reach at those times.
   # Import from the one host that runs it:
   #   self.nixosModules.matrixSynapse
   #
@@ -16,6 +23,7 @@
   flake.nixosModules.matrixSynapse =
     {
       config,
+      lib,
       pkgs,
       ...
     }:
@@ -28,6 +36,9 @@
       mediaDir = "${hddDir}/media_store";
       backupDir = "${hddDir}/backups";
       copyDir = "/var/lib/matrix-garden";
+      reachDir = "/var/lib/matrix-reach";
+      wellKnownRoot = "${reachDir}/www";
+      tailscalePkg = config.services.tailscale.package;
 
       # Also makes the /mnt/hdd directories: tmpfiles refuses them, because
       # /mnt/hdd belongs to ${user} and the children do not.
@@ -37,6 +48,20 @@
         install -d -m 0755 -o root -g root ${hddDir}
         install -d -m 0750 -o matrix-synapse -g matrix-synapse ${mediaDir}
         install -d -m 0700 -o root -g root ${backupDir}
+
+        # Fallbacks until matrix-reach-apply knows the tailnet name: Synapse does
+        # not start without its config file. Runs even when the secrets exist.
+        # The umask above would hide these files from Synapse and Nginx.
+        install -d -m 0755 -o root -g root ${reachDir} ${wellKnownRoot} \
+          ${wellKnownRoot}/.well-known ${wellKnownRoot}/.well-known/matrix
+        if [ ! -e ${reachDir}/synapse-reach.yaml ]; then
+          printf 'public_baseurl: "http://127.0.0.1:8008/"\n' > ${reachDir}/synapse-reach.yaml
+          chmod 0644 ${reachDir}/synapse-reach.yaml
+        fi
+        if [ ! -e ${wellKnownRoot}/.well-known/matrix/client ]; then
+          printf '{}\n' > ${wellKnownRoot}/.well-known/matrix/client
+          chmod 0644 ${wellKnownRoot}/.well-known/matrix/client
+        fi
 
         [ -s ${secretsFile} ] && exit 0
 
@@ -70,9 +95,147 @@
         find ${backupDir} -maxdepth 1 -name 'db-*.dump' -mtime +14 -delete
       '';
 
+      reachPath = "${
+        lib.makeBinPath [
+          pkgs.coreutils
+          pkgs.gnugrep
+          pkgs.gnused
+          pkgs.jq
+          pkgs.systemd
+          pkgs.util-linux
+        ]
+      }:${tailscalePkg}/bin";
+
+      # Points Synapse, .well-known and `tailscale serve` at this node's tailnet
+      # name. Does nothing until Tailscale is logged in.
+      reachApply = pkgs.writeShellScript "matrix-reach-apply" ''
+        set -euo pipefail
+        export PATH=${reachPath}
+
+        status="$(${tailscalePkg}/bin/tailscale status --json 2>/dev/null || true)"
+        [ -n "$status" ] || exit 0
+        state="$(printf '%s' "$status" | jq -r '.BackendState // ""')"
+        [ "$state" = Running ] || exit 0
+
+        dns="$(printf '%s' "$status" | jq -r '.Self.DNSName // ""' | sed 's/\.$//')"
+        if [ -z "$dns" ]; then
+          echo "Tailscale is running but has no MagicDNS name" >&2
+          exit 1
+        fi
+        url="https://$dns"
+
+        install -d -m 0755 ${reachDir} ${wellKnownRoot}/.well-known/matrix
+
+        yaml="public_baseurl: \"$url/\""
+        if [ "$(cat ${reachDir}/synapse-reach.yaml 2>/dev/null || true)" != "$yaml" ]; then
+          printf '%s\n' "$yaml" > ${reachDir}/synapse-reach.yaml
+          chmod 0644 ${reachDir}/synapse-reach.yaml
+          systemctl restart matrix-synapse.service || true
+        fi
+
+        printf '{"m.homeserver":{"base_url":"%s/"}}\n' "$url" > ${wellKnownRoot}/.well-known/matrix/client
+        chmod 0644 ${wellKnownRoot}/.well-known/matrix/client
+
+        timeout 15 tailscale serve reset >/dev/null 2>&1 || true
+        # When Serve or HTTPS is off for the tailnet, this waits for someone to
+        # enable it. The limit keeps that from holding up multi-user.target.
+        serve_ok=0
+        if timeout 60 tailscale serve --bg --https=443 --yes "http://127.0.0.1:8010"; then
+          serve_ok=1
+        fi
+
+        # Announce the URL only once Serve answers on it.
+        if [ "$serve_ok" = 1 ] && [ "$(cat ${reachDir}/matrix-url 2>/dev/null || true)" != "$url" ]; then
+          printf '%s\n' "$url" > ${reachDir}/matrix-url
+          msg="<@348708211488194572> Matrix reach is live: $url/ — in Element X: Change server to that URL, username rebb, password from ~/.config/matrix-garden/rebb.env on Unison. Phone also needs Tailscale app signed into the same tailnet."
+          runuser -u rebb -- env HOME=/home/rebb HERMES_HOME=/home/rebb/Hermes XDG_RUNTIME_DIR=/run/user/1000 PATH=/etc/profiles/per-user/rebb/bin:/run/current-system/sw/bin:/run/wrappers/bin /etc/profiles/per-user/rebb/bin/hermes -p eta send --to discord:eta --json "$msg" >/dev/null 2>&1 || true
+        fi
+      '';
+
+      # Posts the Tailscale login link to Discord, waits for the login, then
+      # applies the reach. Once logged in it only re-applies the reach, which
+      # retries a Serve that failed earlier.
+      reachLogin = pkgs.writeShellScript "matrix-reach-login" ''
+        set -euo pipefail
+        export PATH=${reachPath}
+
+        backendState() {
+          { ${tailscalePkg}/bin/tailscale status --json 2>/dev/null || true; } | jq -r '.BackendState // ""'
+        }
+
+        if [ "$(backendState)" = Running ]; then
+          exec ${reachApply}
+        fi
+
+        mkdir -p ${reachDir}
+        log=${reachDir}/login.log
+        : > "$log"
+        ${tailscalePkg}/bin/tailscale up --hostname=unison --accept-dns=false --json > "$log" 2> "${reachDir}/login.err" &
+        pid=$!
+
+        url=""
+        for _ in $(seq 60); do
+          url="$(jq -r 'select(.AuthURL != null) | .AuthURL' "$log" 2>/dev/null | tail -n 1 || true)"
+          [ -z "$url" ] || break
+          sleep 1
+        done
+
+        if [ -n "$url" ]; then
+          printf '%s\n' "$url" > ${reachDir}/login-url.txt
+          msg="<@348708211488194572> Matrix reach: Unison needs Tailscale login. Click: $url — if the link does not go live after login, enable MagicDNS and HTTPS Serve in the Tailscale admin console."
+          runuser -u rebb -- env HOME=/home/rebb HERMES_HOME=/home/rebb/Hermes XDG_RUNTIME_DIR=/run/user/1000 PATH=/etc/profiles/per-user/rebb/bin:/run/current-system/sw/bin:/run/wrappers/bin /etc/profiles/per-user/rebb/bin/hermes -p eta send --to discord:eta --json "$msg" >/dev/null 2>&1 || true
+        fi
+
+        wait "$pid" || true
+
+        [ "$(backendState)" = Running ] || exit 0
+        exec ${reachApply}
+      '';
+
       limit = per_second: burst_count: { inherit per_second burst_count; };
     in
     {
+      services.tailscale.enable = true;
+
+      # Loopback only: `tailscale serve` terminates TLS and forwards here.
+      services.nginx = {
+        enable = true;
+        virtualHosts."matrix-reach" = {
+          listen = [
+            {
+              addr = "127.0.0.1";
+              port = 8010;
+              ssl = false;
+            }
+          ];
+          serverName = "_";
+          # Just above Synapse's max_upload_size.
+          extraConfig = "client_max_body_size 55M;";
+          locations = {
+            "= /.well-known/matrix/client" = {
+              root = wellKnownRoot;
+              extraConfig = ''
+                default_type application/json;
+                add_header Access-Control-Allow-Origin "*";
+                add_header Access-Control-Allow-Methods "GET, OPTIONS";
+              '';
+            };
+            "/" = {
+              proxyPass = "http://127.0.0.1:8008";
+              proxyWebsockets = true;
+              extraConfig = ''
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+                proxy_read_timeout 3600s;
+                proxy_buffering off;
+              '';
+            };
+          };
+        };
+      };
+
       services.postgresql = {
         enable = true;
         # Pinned: a new major version cannot open the old cluster.
@@ -90,9 +253,15 @@
 
       services.matrix-synapse = {
         enable = true;
-        extraConfigFiles = [ secretsFile ];
+        # Later files win, so the reach file stays last.
+        extraConfigFiles = [
+          secretsFile
+          "${reachDir}/synapse-reach.yaml"
+        ];
         settings = {
           server_name = "garden.internal";
+          # Before the Tailscale login only: /var/lib/matrix-reach/synapse-reach.yaml
+          # overrides it at runtime.
           public_baseurl = "http://127.0.0.1:8008/";
           report_stats = false;
 
@@ -193,6 +362,55 @@
         timerConfig = {
           OnCalendar = "*-*-* 04:15:00";
           Persistent = true;
+        };
+      };
+
+      systemd.services.matrix-reach-apply = {
+        description = "Publish the Matrix server on the tailnet";
+        after = [
+          "network-online.target"
+          "tailscaled.service"
+          "matrix-synapse.service"
+        ];
+        wants = [
+          "network-online.target"
+          "tailscaled.service"
+        ];
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = reachApply;
+        };
+      };
+
+      systemd.services.matrix-reach-login = {
+        description = "Prompt Tailscale login for Matrix reach";
+        after = [
+          "network-online.target"
+          "tailscaled.service"
+        ];
+        wants = [
+          "network-online.target"
+          "tailscaled.service"
+        ];
+        serviceConfig = {
+          Type = "oneshot";
+          # Ends an unanswered 04:00 prompt before the 05:30 one.
+          TimeoutStartSec = "3500s";
+          ExecStart = reachLogin;
+        };
+      };
+
+      # Not persistent: a missed prompt must not fire outside the metered window.
+      systemd.timers.matrix-reach-login = {
+        description = "Morning Tailscale login prompt for Matrix reach";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = [
+            "*-*-* 04:00:00"
+            "*-*-* 05:30:00"
+          ];
+          Persistent = false;
         };
       };
     };
