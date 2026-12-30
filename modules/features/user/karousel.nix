@@ -193,7 +193,7 @@
                     "tile": true
                 },
                 {
-                    "class": "^(anki|org\\.gnome\\.Nautilus|org\\.kde\\.kate|vesktop|grok-bot)$",
+                    "class": "^(anki|org\\.gnome\\.Nautilus|org\\.kde\\.kate|vesktop)$",
                     "tile": true
                 },
                 {

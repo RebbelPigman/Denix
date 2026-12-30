@@ -452,14 +452,14 @@
             wmclassmatch = 3;
           };
           kwinrulesrc."niri-drawr-opacity" = {
-            Description = "Niri mirror: kitty-drawr + vesktop + grok-bot + proton-mail on Drawr (90% opacity)";
+            Description = "Niri mirror: kitty-drawr + vesktop + proton-mail on Drawr (90% opacity)";
             desktops = "Desktop_3";
             desktopsrule = 3;
             opacityactive = 90;
             opacityactiverule = 2;
             opacityinactive = 90;
             opacityinactiverule = 2;
-            wmclass = "^(kitty-drawr|vesktop|grok-bot|proton-mail)$";
+            wmclass = "^(kitty-drawr|vesktop|proton-mail)$";
             wmclasscomplete = false;
             wmclassmatch = 3;
           };

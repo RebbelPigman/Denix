@@ -104,9 +104,8 @@ Steps Nix does not do. Remove each one once it is done.
 - **Keyrings:** Sway/Niri use `gnome-keyring` from `core` (unlocked because `ly` includes `login` PAM). Do not import `plasma` just for KWallet — wallet-only is `kdePackages.kwallet` + `security.pam.services.login.kwallet`, with `gnome-keyring` disabled so both do not claim `org.freedesktop.secrets`.
 - **Keyrings vs autologin:** `core`'s ly autologin types no password, so `pam_kwallet` cannot open `kdewallet` at login and the lock screen does not open it later. Secret Service clients then block on an unlock prompt. `agy` is wrapped in `agents.nix` with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` so it never touches the keyring; do not drop that wrap while autologin is on.
 
-## VirtualBox / Windows VM, Waydroid, Game, Jupyter, & Grok Bot
+## VirtualBox / Windows VM, Waydroid, Game, Jupyter
 
 - **`windows.nix` (Aurelius only, unimported by default):** Kernel 7.2 still defaults `kvm.enable_virt_at_load=Y` (nixpkgs only overrides `< 6.16`), so the module sets it explicitly; both this param and `boot.extraModulePackages` require a **reboot** (`modprobe` missing-module errors during `test` are expected). Enable USB 2/3 via `virtualisation.virtualbox.host.enableExtensionPack` (PUEL; `core` sets `allowUnfree`). Always time out `VBoxManage` calls (`showvminfo` deadlocks while a guest runs via `VBoxSVC` — never kill `VirtualBoxVM`/`VBoxSVC`). Copy `/sys/firmware/acpi/tables/MSDM` as root to a mode-600 file readable by the VM user for `CustomTable0`; never print the table or keys. Do not shrink guest RAM if the host is idle while the guest runs.
 - **`waydroid.nix` & `game.nix`:** `waydroid` is imported only where `/var/lib/waydroid/images` exists (Aurelius) — do not fold back into `game`. `game` owns `services.pipewire.alsa.support32Bit`; keep Steam dedicated-server firewall closed.
 - **Jupyter & Chromium:** Never start `jupyter-lab` or import a kernel just to inspect config (kernel startup hangs).
-- **Grok Bot:** No free window background color (`~/.grokbot/settings.json` `themePreference` is `system`/`light`/`dark`, chrome is `neutral/2`); Niri opacity cannot recolor Electron paint.

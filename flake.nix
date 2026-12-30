@@ -27,11 +27,6 @@
 
     hermes-agent.url = "github:NousResearch/hermes-agent";
 
-    grok-bot = {
-      url = "github:jordangarrison/grok-bot-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Page-theme source for qutebrowser Greasemonkey userstyles.
     catppuccin-mocha-userstyles = {
       url = "github:RebbelPigman/catppuccin-mocha-userstyles";

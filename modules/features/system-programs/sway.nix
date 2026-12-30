@@ -204,9 +204,6 @@
         if command -v dropbox >/dev/null 2>&1; then
           dropbox &
         fi
-        if command -v grok-bot >/dev/null 2>&1; then
-          grok-bot &
-        fi
         wait
       '';
 
@@ -267,7 +264,6 @@
         assign [app_id="^cursor$"] $wsJ
         assign [app_id="^kitty-drawr$"] $wsK
         assign [app_id="^vesktop$"] $wsK
-        assign [app_id="^grok-bot$"] $wsK
         assign [app_id="^proton-mail$"] $wsK
         assign [app_id="^steam$"] $wsK
         assign [class="^steam$"] $wsK
@@ -287,7 +283,6 @@
         for_window [app_id="^cursor$"] opacity set 0.90, focus
         for_window [app_id="^kitty-drawr$"] floating disable, opacity set 0.90, focus
         for_window [app_id="^vesktop$"] floating disable, opacity set 0.90
-        for_window [app_id="^grok-bot$"] floating disable, opacity set 0.90
         for_window [app_id="^proton-mail$"] floating disable, opacity set 0.90
         bindsym Print exec ${grim} -g "$(${slurp})" "$HOME/Pictures/shot-$(date +%Y%m%d-%H%M%S).png"
         bindsym $mod+Return exec $term

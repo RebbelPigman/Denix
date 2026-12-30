@@ -71,26 +71,6 @@
         "type": "github"
       }
     },
-    "grok-bot": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1792310959,
-        "narHash": "sha256-uNBmDICr1sL/xqfNhIThtuet/1ZayckS4ZNvEDXuiTI=",
-        "owner": "jordangarrison",
-        "repo": "grok-bot-flake",
-        "rev": "747d0333cc9825267acaaaa3d6df94a0fb5aaa75",
-        "type": "github"
-      },
-      "original": {
-        "owner": "jordangarrison",
-        "repo": "grok-bot-flake",
-        "type": "github"
-      }
-    },
     "hermes-agent": {
       "inputs": {
         "flake-parts": "flake-parts_2",
@@ -295,7 +275,6 @@
         "catppuccin-mocha-userstyles": "catppuccin-mocha-userstyles",
         "catppuccin-userstyles": "catppuccin-userstyles",
         "flake-parts": "flake-parts",
-        "grok-bot": "grok-bot",
         "hermes-agent": "hermes-agent",
         "home-manager": "home-manager_2",
         "import-tree": "import-tree",

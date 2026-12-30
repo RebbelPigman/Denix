@@ -1,10 +1,9 @@
 { self, inputs, ... }: {
-  # Agent packages: Grok Bot, Claude Code, Antigravity CLI, and Herdr.
+  # Agent packages: Claude Code, Antigravity CLI, and Herdr.
   # Base module. Imported by homeModules.agentgarden and homeModules.cursor, or
   # alone. Deduplicated via top-level `key`, so a host may import cursor and
   # agentgarden together. Do not add it to home-manager.sharedModules.
   #
-  # Grok Bot comes from the flake input grok-bot (github:jordangarrison/grok-bot-flake).
   # Claude Code is pkgs.claude-code from nixpkgs (unfree: native binary, fetched
   # as a compressed claude.zst — not an npm/nodejs bundle).
   # The nixpkgs build disables Claude Code's self-updater. It moves with flake.lock.
@@ -101,7 +100,6 @@
         }:
         let
           system = pkgs.stdenv.hostPlatform.system;
-          grokBotPkg = inputs.grok-bot.packages.${system}.default;
           garden = "${config.home.homeDirectory}/Dropbox/AgentGarden";
           girls = self.lib.gardenGirls;
           # agy keeps its OAuth token in the Secret Service keyring (KWallet on
@@ -138,7 +136,6 @@
         in
         {
           home.packages = [
-            grokBotPkg
             pkgs.claude-code
             agy
             pkgs.herdr

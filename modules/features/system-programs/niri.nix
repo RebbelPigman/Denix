@@ -176,7 +176,6 @@
             {
               matches = [
                 { app-id = "^vesktop$"; }
-                { app-id = "^grok-bot$"; }
                 { app-id = "^proton-mail$"; }
               ];
               open-floating = false;

@@ -1,7 +1,7 @@
 { self, ... }: {
   # Agent Garden: customization layer that turns on homeModules.hermes (generic
   # Hermes base: package, gateway, provider/model) and adds the Garden-only parts.
-  # Imports homeModules.agents (Hermes base, Grok Bot, Claude Code, Antigravity CLI, Herdr; not Cursor)
+  # Imports homeModules.agents (Hermes base, Claude Code, Antigravity CLI, Herdr; not Cursor)
   # and homeModules.gardendecider (local decider-routing scorer). Local models are not
   # part of this layer: the host imports homeModules.localAi beside it (unisonHome).
   # Provider and model follow the denix.hermes defaults in hermes.nix. Put root
