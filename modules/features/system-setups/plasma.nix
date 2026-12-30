@@ -213,12 +213,6 @@
             command = "${kitty} yazi";
             logs.enabled = false;
           };
-          kitty-quarto = {
-            name = "Kitty Quarto";
-            key = "Meta+F11";
-            command = "${kitty} --hold quarto";
-            logs.enabled = false;
-          };
           kitty-btop = {
             name = "Kitty btop";
             key = "Meta+F12";
@@ -354,12 +348,13 @@
           "services/kitty.desktop"._launch = "Meta+Return";
           "services/org.kde.krunner.desktop"._launch = "Meta+D";
           "services/qalculate-gtk.desktop"._launch = "Meta+F3";
-          "services/grok-bot.desktop"._launch = "Meta+F4";
+          "services/cursor.desktop"._launch = "Meta+F4";
           "services/org.qutebrowser.qutebrowser.desktop"._launch = "Meta+F5";
           "services/brave-browser.desktop"._launch = "Meta+F6";
           "services/google-chrome.desktop"._launch = "Meta+F7";
-          "services/md.obsidian.Obsidian.desktop"._launch = "Meta+F9";
-          "services/cursor.desktop"._launch = "Meta+F10";
+          "services/md.obsidian.Obsidian.desktop"._launch = "Meta+F8";
+          "services/vesktop.desktop"._launch = "Meta+F9";
+          "services/proton-mail.desktop"._launch = "Meta+F10";
           "services/org.gnome.Nautilus.desktop"._launch = "Meta+E";
         };
 
@@ -457,14 +452,14 @@
             wmclassmatch = 3;
           };
           kwinrulesrc."niri-drawr-opacity" = {
-            Description = "Niri mirror: kitty-drawr + vesktop + grok-bot on Drawr (90% opacity)";
+            Description = "Niri mirror: kitty-drawr + vesktop + grok-bot + proton-mail on Drawr (90% opacity)";
             desktops = "Desktop_3";
             desktopsrule = 3;
             opacityactive = 90;
             opacityactiverule = 2;
             opacityinactive = 90;
             opacityinactiverule = 2;
-            wmclass = "^(kitty-drawr|vesktop|grok-bot)$";
+            wmclass = "^(kitty-drawr|vesktop|grok-bot|proton-mail)$";
             wmclasscomplete = false;
             wmclassmatch = 3;
           };

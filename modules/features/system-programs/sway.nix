@@ -268,6 +268,7 @@
         assign [app_id="^kitty-drawr$"] $wsK
         assign [app_id="^vesktop$"] $wsK
         assign [app_id="^grok-bot$"] $wsK
+        assign [app_id="^proton-mail$"] $wsK
         assign [app_id="^steam$"] $wsK
         assign [class="^steam$"] $wsK
         for_window [app_id="^mpv$"] floating enable
@@ -287,6 +288,7 @@
         for_window [app_id="^kitty-drawr$"] floating disable, opacity set 0.90, focus
         for_window [app_id="^vesktop$"] floating disable, opacity set 0.90
         for_window [app_id="^grok-bot$"] floating disable, opacity set 0.90
+        for_window [app_id="^proton-mail$"] floating disable, opacity set 0.90
         bindsym Print exec ${grim} -g "$(${slurp})" "$HOME/Pictures/shot-$(date +%Y%m%d-%H%M%S).png"
         bindsym $mod+Return exec $term
         bindsym $mod+Shift+Return workspace $wsK; exec $term --class kitty-drawr
@@ -295,13 +297,13 @@
         bindsym $mod+F1 exec $term python -q
         bindsym $mod+F2 exec $term yazi
         bindsym $mod+F3 exec qalculate-gtk
-        bindsym $mod+F4 exec grok-bot
+        bindsym $mod+F4 exec cursor
         bindsym $mod+F5 exec qutebrowser
         bindsym $mod+F6 exec brave
         bindsym $mod+F7 exec google-chrome
-        bindsym $mod+F9 exec obsidian
-        bindsym $mod+F10 exec cursor
-        bindsym $mod+F11 exec $term --hold quarto
+        bindsym $mod+F8 exec obsidian
+        bindsym $mod+F9 exec vesktop
+        bindsym $mod+F10 exec proton-mail
         bindsym $mod+F12 exec $term btop
         bindsym $mod+e exec nautilus
         bindsym $mod+q kill
