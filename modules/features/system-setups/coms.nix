@@ -176,9 +176,14 @@
       });
     in
     {
+      # nheko links libolm 3.2.16, which nixpkgs flags as insecure (libolm is
+      # deprecated upstream and unmaintained).
+      nixpkgs.config.permittedInsecurePackages = [ "olm-3.2.16" ];
+
       environment.systemPackages = [
         vesktopWrapped
         protonMailThemed
+        pkgs.nheko
       ];
 
       systemd.user.tmpfiles.rules = [

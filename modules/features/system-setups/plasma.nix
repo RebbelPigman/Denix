@@ -29,6 +29,7 @@
       kdePackages.ksystemlog
       kdePackages.kcharselect
       kdePackages.isoimagewriter
+      kdePackages.neochat
       (catppuccin-kde.override {
         flavour = [ "mocha" ];
         accents = [ "mauve" ];

@@ -76,6 +76,7 @@
         pkgs.uv
         pkgs.shellcheck
         pkgs.shfmt
+        pkgs.iamb
       ];
 
       # Mocha accents on the terminal background. visidata 3.4 has no hex;
