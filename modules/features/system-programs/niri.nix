@@ -217,6 +217,7 @@
             "Mod+F8".spawn = "obsidian";
             "Mod+F9".spawn = "vesktop";
             "Mod+F10".spawn = "proton-mail";
+            "Mod+F11".spawn-sh = "quarto-open $HOME/Dropbox/AgentGarden/Projects/Eduvos";
             "Mod+F12".spawn-sh = "kitty btop";
             "Mod+E".spawn = "nautilus";
             "Mod+Q".close-window = { };

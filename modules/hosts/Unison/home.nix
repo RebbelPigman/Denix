@@ -41,6 +41,7 @@
         self.homeModules.localAi
         self.homeModules.cursor
         self.homeModules.jupyter
+        self.homeModules.quarto
         self.homeModules.lanSshClient
         self.homeModules.gardenWatch
       ];

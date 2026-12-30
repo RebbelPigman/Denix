@@ -29,6 +29,7 @@
           vim = "nvim";
           python = "python -q";
           python3 = "python3 -q";
+          qedu = "quarto-open ~/Dropbox/AgentGarden/Projects/Eduvos";
         };
         shellAbbrs = {
           # hostName matches the flake attr on current hosts

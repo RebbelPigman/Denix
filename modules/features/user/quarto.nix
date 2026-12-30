@@ -6,7 +6,8 @@ in
   # Quarto publishing CLI (pkgs.quarto) plus a starter project in ~/Quarto,
   # themed Catppuccin Mocha from flake.lib.theme (same palette as kitty).
   # Quarto has no global theme config, so the theme lives in the project.
-  # niri Mod+F11 runs quarto-open on the starter. aureliusHome imports this.
+  # niri Mod+F11 (niri.nix) runs quarto-open on the Eduvos site. aureliusHome
+  # and unisonHome import this.
   flake.homeModules.quarto =
     { pkgs, lib, ... }:
     let
