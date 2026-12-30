@@ -211,13 +211,13 @@
             "Mod+F1".spawn-sh = "kitty python -q";
             "Mod+F2".spawn-sh = "kitty yazi";
             "Mod+F3".spawn = lib.getExe pkgs.qalculate-gtk;
-            "Mod+F4".spawn = "grok-bot";
+            "Mod+F4".spawn = "cursor";
             "Mod+F5".spawn = "qutebrowser";
             "Mod+F6".spawn = "brave";
             "Mod+F7".spawn = "google-chrome";
-            "Mod+F9".spawn = "obsidian";
-            "Mod+F10".spawn = "cursor";
-            "Mod+F11".spawn-sh = ''quarto-open "$HOME/Quarto"'';
+            "Mod+F8".spawn = "obsidian";
+            "Mod+F9".spawn = "vesktop";
+            "Mod+F10".spawn = "proton-mail";
             "Mod+F12".spawn-sh = "kitty btop";
             "Mod+E".spawn = "nautilus";
             "Mod+Q".close-window = { };
