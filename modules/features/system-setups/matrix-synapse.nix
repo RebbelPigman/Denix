@@ -411,6 +411,9 @@
             "*-*-* 05:30:00"
           ];
           Persistent = false;
+          # Also prompt once when the timer is (re)started, so activating the
+          # config or rebooting does not wait for 04:00 to ask for login.
+          OnActiveSec = "5s";
         };
       };
     };
