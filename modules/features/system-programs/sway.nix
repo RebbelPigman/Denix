@@ -262,9 +262,13 @@
         assign [app_id="^org\.qutebrowser\.qutebrowser$"] $wsJ
         assign [app_id="^qute-"] $wsJ
         assign [app_id="^cursor$"] $wsJ
+        assign [app_id="^\.protonvpn-app-wrapped$"] $wsJ
+        assign [app_id="^protonvpn-app$"] $wsJ
+        assign [app_id="^proton\.vpn\.app\.gtk$"] $wsJ
         assign [app_id="^kitty-drawr$"] $wsK
         assign [app_id="^vesktop$"] $wsK
         assign [app_id="^proton-mail$"] $wsK
+        assign [app_id="^nheko$"] $wsK
         assign [app_id="^steam$"] $wsK
         assign [class="^steam$"] $wsK
         for_window [app_id="^mpv$"] floating enable
@@ -281,9 +285,13 @@
         for_window [app_id="^org\.qutebrowser\.qutebrowser$"] opacity set 0.90, focus
         for_window [app_id="^qute-"] opacity set 0.90, focus
         for_window [app_id="^cursor$"] opacity set 0.90, focus
+        for_window [app_id="^\.protonvpn-app-wrapped$"] opacity set 0.90, focus
+        for_window [app_id="^protonvpn-app$"] opacity set 0.90, focus
+        for_window [app_id="^proton\.vpn\.app\.gtk$"] opacity set 0.90, focus
         for_window [app_id="^kitty-drawr$"] floating disable, opacity set 0.90, focus
         for_window [app_id="^vesktop$"] floating disable, opacity set 0.90
         for_window [app_id="^proton-mail$"] floating disable, opacity set 0.90
+        for_window [app_id="^nheko$"] floating disable, opacity set 0.90
         bindsym Print exec ${grim} -g "$(${slurp})" "$HOME/Pictures/shot-$(date +%Y%m%d-%H%M%S).png"
         bindsym $mod+Return exec $term
         bindsym $mod+Shift+Return workspace $wsK; exec $term --class kitty-drawr

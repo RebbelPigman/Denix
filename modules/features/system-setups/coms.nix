@@ -184,6 +184,7 @@
         vesktopWrapped
         protonMailThemed
         pkgs.nheko
+        pkgs.proton-vpn
       ];
 
       systemd.user.tmpfiles.rules = [

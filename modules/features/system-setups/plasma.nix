@@ -436,7 +436,7 @@
             wmclassmatch = 3;
           };
           kwinrulesrc."niri-desk" = {
-            Description = "Niri mirror: Obsidian + qutebrowser + qute-* + Cursor on Desk (max, 90% opacity)";
+            Description = "Niri mirror: Obsidian + qutebrowser + qute-* + Cursor + Proton VPN on Desk (max, 90% opacity)";
             desktops = "Desktop_2";
             desktopsrule = 3;
             maximizehoriz = true;
@@ -447,19 +447,19 @@
             opacityactiverule = 2;
             opacityinactive = 90;
             opacityinactiverule = 2;
-            wmclass = "^(md\\.obsidian\\.Obsidian|md\\.Obsidian|obsidian|org\\.qutebrowser\\.qutebrowser|qute-.*|[Cc]ursor)$";
+            wmclass = "^(md\\.obsidian\\.Obsidian|md\\.Obsidian|obsidian|org\\.qutebrowser\\.qutebrowser|qute-.*|[Cc]ursor|\\.protonvpn-app-wrapped|protonvpn-app|proton\\.vpn\\.app\\.gtk)$";
             wmclasscomplete = false;
             wmclassmatch = 3;
           };
           kwinrulesrc."niri-drawr-opacity" = {
-            Description = "Niri mirror: kitty-drawr + vesktop + proton-mail on Drawr (90% opacity)";
+            Description = "Niri mirror: kitty-drawr + vesktop + proton-mail + nheko on Drawr (90% opacity)";
             desktops = "Desktop_3";
             desktopsrule = 3;
             opacityactive = 90;
             opacityactiverule = 2;
             opacityinactive = 90;
             opacityinactiverule = 2;
-            wmclass = "^(kitty-drawr|vesktop|proton-mail)$";
+            wmclass = "^(kitty-drawr|vesktop|proton-mail|nheko)$";
             wmclasscomplete = false;
             wmclassmatch = 3;
           };

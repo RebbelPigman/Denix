@@ -193,7 +193,7 @@
                     "tile": true
                 },
                 {
-                    "class": "^(anki|org\\.gnome\\.Nautilus|org\\.kde\\.kate|vesktop)$",
+                    "class": "^(anki|org\\.gnome\\.Nautilus|org\\.kde\\.kate|vesktop|nheko)$",
                     "tile": true
                 },
                 {

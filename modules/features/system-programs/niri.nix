@@ -158,6 +158,9 @@
                 { app-id = "^org\\.qutebrowser\\.qutebrowser$"; }
                 { app-id = "^qute-"; }
                 { app-id = "^cursor$"; }
+                { app-id = "^\\.protonvpn-app-wrapped$"; }
+                { app-id = "^protonvpn-app$"; }
+                { app-id = "^proton\\.vpn\\.app\\.gtk$"; }
               ];
               open-maximized-to-edges = true;
               open-on-workspace = "Desk";
@@ -177,6 +180,7 @@
               matches = [
                 { app-id = "^vesktop$"; }
                 { app-id = "^proton-mail$"; }
+                { app-id = "^nheko$"; }
               ];
               open-floating = false;
               default-column-width.proportion = 0.85;
