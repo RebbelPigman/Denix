@@ -13,6 +13,7 @@
         self.nixosModules.lanSsh
         self.nixosModules.lanShareClient
         self.nixosModules.nixLd
+        self.nixosModules.tailscale
       ];
 
       networking.hostName = "Aurelius";

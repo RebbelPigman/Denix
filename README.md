@@ -99,6 +99,7 @@ modules/
       office.nix                     # LibreOffice, TeX, Krita, GIMP, Kdenlive (imports plasma)
       rapl-readable.nix              # nixosModules.raplReadable — chmod 0444 Intel RAPL energy_uj for unprivileged power reads
       plasma.nix                     # nixosModules.plasma + homeModules.plasma (imports desk + karousel)
+      tailscale.nix                  # nixosModules.tailscale — tailscale + login prompt (Aurelius, Acetus)
       theme.nix                      # flake.lib.theme — shared Catppuccin Mocha palette (colors/raw), BlexMono/Sarasa fonts, and face/wallpaper assets
       tiny.nix                       # nixosModules.tiny — archived Xorg + i3 + st core (unimported)
       windows.nix                    # nixosModules.windows — VirtualBox + Windows 11 Pro VM (unimported)
@@ -464,6 +465,7 @@ Suggested stacks (do not also import `core` when importing `desk` or `office`, a
 | Karousel gaps / shortcuts | `modules/features/user/karousel.nix` |
 | Office / TeX / Krita | `modules/features/system-setups/office.nix` |
 | Matrix homeserver, its secrets and backups | `modules/features/system-setups/matrix-synapse.nix` |
+| Tailscale on Aurelius / Acetus (tailnet membership, login prompt) | `modules/features/system-setups/tailscale.nix` |
 | `nix-ld` dynamic linker | `modules/features/system-setups/nix-ld.nix` |
 | SSH server, mDNS, authorized keys, interactive SSH fish handoff | `modules/features/system-setups/lan-ssh.nix` |
 | Google Drive (`rclone bisync`) local HDD mirror + timer | `modules/features/system-setups/gdrive.nix` |

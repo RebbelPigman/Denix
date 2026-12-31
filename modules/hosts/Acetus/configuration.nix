@@ -8,6 +8,7 @@
         self.nixosModules.core
         self.nixosModules.myHomeManager
         self.nixosModules.lanSsh
+        self.nixosModules.tailscale
       ];
 
       boot.loader.grub = {
