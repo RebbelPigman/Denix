@@ -50,6 +50,7 @@
         name = "denix-weekly-switch";
         runtimeInputs = [
           pkgs.coreutils
+          pkgs.curl
           pkgs.git
           pkgs.openssh
           pkgs.util-linux
@@ -130,20 +131,34 @@
               log "pull failed; switching the checkout as it is"
             fi
 
-            log "nix flake update as $owner"
-            if as_owner "$nix" flake update --flake "$flake"; then
-              as_owner git -C "$flake" add flake.lock
-              if as_owner git -C "$flake" diff --cached --quiet; then
-                pin="unchanged $(as_owner git -C "$flake" rev-parse --short HEAD)"
-              elif as_owner git -C "$flake" commit -q -m "flake.lock: Sunday weekly pin"; then
-                pin="updated $(as_owner git -C "$flake" rev-parse --short HEAD)"
-              else
-                pin=uncommitted
-                log "flake.lock updated but not committed"
-              fi
+            # nixpkgs follows the nixos-unstable channel-tested rev only: branch
+            # head runs ahead of Hydra, so its outputs have no binary cache.
+            rev=$(curl -fsSL --max-time 60 https://channels.nixos.org/nixos-unstable/git-revision 2>/dev/null | tr -d '[:space:]' || true)
+            case "$rev" in
+              "" | *[!0-9a-f]*) rev="" ;;
+            esac
+            if [ -n "$rev" ] && [ "$(printf '%s' "$rev" | wc -c)" -ne 40 ]; then
+              rev=""
+            fi
+            if [ -z "$rev" ]; then
+              pin=unchanged
+              log "nixos-unstable channel rev unavailable; keeping the lock as it is"
             else
-              pin=failed
-              log "flake update failed; switching with the lock as it is"
+              log "nix flake update with nixpkgs at nixos-unstable channel $rev as $owner"
+              if as_owner "$nix" flake update --flake "$flake" --override-input nixpkgs "github:NixOS/nixpkgs/$rev"; then
+                as_owner git -C "$flake" add flake.lock
+                if as_owner git -C "$flake" diff --cached --quiet; then
+                  pin="unchanged $(as_owner git -C "$flake" rev-parse --short HEAD)"
+                elif as_owner git -C "$flake" commit -q -m "flake.lock: Sunday weekly pin"; then
+                  pin="updated $(as_owner git -C "$flake" rev-parse --short HEAD)"
+                else
+                  pin=uncommitted
+                  log "flake.lock updated but not committed"
+                fi
+              else
+                pin=failed
+                log "flake update failed; switching with the lock as it is"
+              fi
             fi
 
             log "git push origin main as $owner"
