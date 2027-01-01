@@ -13,6 +13,7 @@
         self.nixosModules.lanSsh
         self.nixosModules.lanShareClient
         self.nixosModules.remoteDeskClient
+        self.nixosModules.nixCacheClient
         self.nixosModules.nixLd
         self.nixosModules.tailscale
       ];
