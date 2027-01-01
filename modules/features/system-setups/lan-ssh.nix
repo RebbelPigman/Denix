@@ -32,6 +32,14 @@
         fi
       '';
 
+      # Tailnet names for Unison and Aurelius, pinned because Tailscale runs with
+      # --accept-dns=false (MagicDNS does not resolve locally). Acetus is not on
+      # the tailnet yet.
+      networking.extraHosts = ''
+        100.108.173.102 unison.sokoke-saurolophus.ts.net
+        100.124.8.69 aurelius.sokoke-saurolophus.ts.net
+      '';
+
       services.avahi = {
         enable = true;
         nssmdns4 = true;

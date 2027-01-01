@@ -3,6 +3,8 @@
   # Import from each host home:
   #   self.homeModules.lanSshClient
   # Private key stays ~/.ssh/id_ed25519_lan (not this repo).
+  # Unison and Aurelius go over the tailnet (ts.net names pinned in /etc/hosts by
+  # lanSsh) so ssh works on the LAN and away from it; Acetus is still LAN-only.
   # Aurelius-only remote dashboard tunnel:
   #   self.homeModules.hermesRemoteWebui
   flake.homeModules.lanSshClient =
@@ -24,7 +26,7 @@
           };
           aurelius = {
             header = "Host Aurelius aurelius Aurelius.local";
-            HostName = "Aurelius.local";
+            HostName = "aurelius.sokoke-saurolophus.ts.net";
             User = config.home.username;
             IdentityFile = "~/.ssh/id_ed25519_lan";
             IdentitiesOnly = true;
@@ -32,7 +34,7 @@
           };
           unison = {
             header = "Host Unison unison Unison.local";
-            HostName = "Unison.local";
+            HostName = "unison.sokoke-saurolophus.ts.net";
             User = config.home.username;
             IdentityFile = "~/.ssh/id_ed25519_lan";
             IdentitiesOnly = true;
