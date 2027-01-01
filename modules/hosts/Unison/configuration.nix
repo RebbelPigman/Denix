@@ -14,6 +14,7 @@
         self.nixosModules.lanSsh
         self.nixosModules.gdrive
         self.nixosModules.lanShare
+        self.nixosModules.remoteDesk
         self.nixosModules.raplReadable
         self.nixosModules.matrixSynapse
       ];

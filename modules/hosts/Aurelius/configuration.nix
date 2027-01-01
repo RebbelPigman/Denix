@@ -12,6 +12,7 @@
         self.nixosModules.coms
         self.nixosModules.lanSsh
         self.nixosModules.lanShareClient
+        self.nixosModules.remoteDeskClient
         self.nixosModules.nixLd
         self.nixosModules.tailscale
       ];
